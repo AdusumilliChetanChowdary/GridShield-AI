@@ -8,11 +8,13 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
+from flask import g, has_request_context
+
 from .auth import STARTER_PASSWORD, check_password, hash_password, needs_upgrade, verify_password
 from .config import DB_PATH
 
-# The demo keeps only activity in a disposable file. Both launchers use DB_PATH for sign-in.
-ACTIVITY_DB_PATH = None
+# During a request both account checks and activity use the selected workspace.
+# Looking up a missing binding must fail closed, never open the operator database.
 _transaction = ContextVar("gridshield_db", default=None)
 LOGIN_LIMIT = 5
 LOGIN_WINDOW = 60
@@ -21,13 +23,15 @@ LOGIN_WINDOW = 60
 
 @contextmanager
 def connection(*, account=False):
-    path = DB_PATH if account or ACTIVITY_DB_PATH is None else ACTIVITY_DB_PATH
+    path = g.grid_db if has_request_context() else DB_PATH
     active = _transaction.get()
     if active is not None and active[0] == path:
         yield active[1]
         return
     conn = sqlite3.connect(path, timeout=10)
     conn.row_factory = sqlite3.Row
+    if path != DB_PATH:
+        conn.execute("PRAGMA max_page_count=1024")  # ~4 MiB per disposable demo
     token = _transaction.set((path, conn))
     try:
         yield conn
@@ -114,6 +118,19 @@ def initialize(*, account=False) -> None:
             if row and verify_password(STARTER_PASSWORD, row[0]):
                 conn.execute("UPDATE users SET must_change=1, session_version=session_version+1 "
                              "WHERE username='admin'")
+
+
+def initialize_demo(starter_hash):
+    """Create a demo principal in a fresh database. Never touch the private user."""
+    if g.grid_db == DB_PATH or g.grid_db != g.demo.path:
+        raise RuntimeError("An isolated database is required for a demo.")
+    initialize()
+    with connection() as conn:
+        conn.execute(
+            "INSERT INTO users(username, password_hash, role, created_at) VALUES(?,?,?,?)",
+            ("admin", starter_hash, "demo", datetime.now(timezone.utc).isoformat()),
+        )
+    return {"username": "admin", "role": "demo", "version": 1, "must_change": False}
 
 
 def admin_exists() -> bool:

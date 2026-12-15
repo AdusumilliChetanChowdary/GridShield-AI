@@ -9,7 +9,7 @@
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg', v='shield6') }}" type="image/svg+xml">
   <link rel="alternate icon" href="{{ url_for('static', filename='favicon.ico', v='shield6') }}" type="image/x-icon">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.png', v='shield6') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='app.css', v='shield6') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css', v='demo1') }}">
 </head>
 <body>
 {% if user %}
@@ -28,12 +28,12 @@
       <a href="{{ url_for('reports') }}" class="{{ 'active' if active_path=='/reports' else '' }}">Reports</a>
       <a href="{{ url_for('project') }}" class="{{ 'active' if active_path=='/project' else '' }}">Project Information</a>
     </nav>
-    <div class="sidebar-bottom"><div class="user-line"><span class="avatar">{{ user.username[0]|upper }}</span><div><b>{{ user.username }}</b><small>Preview operator</small></div></div>
+    <div class="sidebar-bottom"><div class="user-line"><span class="avatar">{{ user.username[0]|upper }}</span><div><b>{{ user.username }}</b>{% if user.role == 'demo' %}<small><a class="password-link" href="{{ url_for('demo_password') }}">Change password</a></small>{% else %}<small>Preview operator</small>{% endif %}</div></div>
       <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn ghost full">Sign out</button></form>
     </div>
   </aside>
   <main class="content" id="main-content" tabindex="-1">
-    <header class="topbar"><div><span class="system-dot"></span>{% if config.GRIDSHIELD_DEMO %}Local demo · Temporary activity{% else %}Research preview · Temporary activity{% endif %}</div><span class="topbar-model">MiniLM ready · AC check passed</span></header>
+    <header class="topbar"><div><span class="system-dot"></span>{% if user.role == 'demo' %}Visitor demo · Temporary activity{% else %}Research preview · Temporary activity{% endif %}</div><span class="topbar-model">MiniLM ready · AC check passed</span></header>
     <section class="page">
 {% else %}
 <main class="auth-page">

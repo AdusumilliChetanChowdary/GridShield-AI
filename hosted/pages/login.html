@@ -18,7 +18,15 @@
     <div class="client-error" role="alert">{{error or ''}}</div>
     <button class="btn primary full" type="submit">Sign in</button>
   </form>
-  <p class="login-footer">Academic research prototype · Simulated grid only</p>
-  <p class="login-footer"><a href="/">Return to overview</a></p>
+  <button type="button" class="demo-note demo-credentials" id="fill-demo"
+          title="Fill in the demo login" aria-label="Fill in demo account admin / {{ starter_password }}">
+    <strong>Demo account</strong>
+    <span>admin / <span id="demo-password">{{ starter_password }}</span></span>
+  </button>
+  {% if returning %}
+  <p class="login-footer">Use your own password to reopen this demo. The shared login starts a fresh one.</p>
+  {% endif %}
+  <p class="login-footer">Academic research prototype · Not connected to a live power grid</p>
 </section>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='demo-login.js') }}"></script>{% endblock %}

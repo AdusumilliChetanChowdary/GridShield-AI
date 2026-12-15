@@ -15,7 +15,7 @@ if __name__ == "__main__":
 import pandas as pd
 from flask import (
     Flask, Response, flash, redirect, render_template, request, send_file,
-    session, url_for, abort,
+    session, url_for, abort, stream_with_context,
 )
 
 from src import database
@@ -450,7 +450,7 @@ def log_detail(log_id):
 @login_required
 def download_logs():
     data = export_log_rows(database.iter_log_rows(log_filters()))
-    return Response(data, mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=smart_grid_command_logs.csv"})
+    return Response(stream_with_context(data), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=smart_grid_command_logs.csv"})
 
 
 def load_latest_metrics():

@@ -1,17 +1,20 @@
-"""One-operator, private, memory-limited GridShield preview behind Render's TLS edge."""
+"""Private operator and independent visitor demos behind Render's TLS edge."""
 import json
 import os
 import re
 import secrets
+import sqlite3
 import sys
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 
-from flask import abort, redirect, render_template, request, session, url_for
+from flask import abort, flash, g, redirect, render_template, request, session, url_for
 from jinja2 import FileSystemLoader, ChoiceLoader
 from waitress import create_server
+
+from .demos import DEMO_PASSWORD, DemoStore
 
 
 def credentials():
@@ -38,6 +41,7 @@ def create_preview():
                       GRIDSHIELD_BACKEND="minilm", HF_HUB_OFFLINE="1")
     import app as core
     from src import database
+    from src.auth import hash_password
     from src.grid_simulation import SimulationSettings, network_observations
     from src.rules import GridState
     from .encoder import load_compact
@@ -63,7 +67,12 @@ def create_preview():
                       SESSION_REFRESH_EACH_REQUEST=False,PERMANENT_SESSION_LIFETIME=timedelta(minutes=20),
                       MAX_CONTENT_LENGTH=65536,MAX_FORM_MEMORY_SIZE=65536,MAX_FORM_PARTS=64)
     app.jinja_loader=ChoiceLoader([FileSystemLoader(Path(__file__).parent / "pages"),app.jinja_loader])
-    # Serialize sign-in and sign-out so only the newest session stays valid.
+    # The published password only provisions empty demo databases. It is never
+    # checked against, written to, or substituted for the private account.
+    starter_hash = hash_password(DEMO_PASSWORD)
+    demos = DemoStore(work.name, lifetime=app.permanent_session_lifetime.total_seconds())
+    app.extensions["demos"] = demos
+    # Serialize session version updates and password changes.
     lock=Lock()
     public={"login","root","static","ready"}
     hidden={"first_password","project_material","approved_abstract"}
@@ -72,6 +81,17 @@ def create_preview():
             abort(400)
         if request.endpoint in hidden:
             abort(404)
+
+        g.grid_db = database.DB_PATH
+        key = session.get("demo_id")
+        visitor = session.get("user", {}).get("role") == "demo"
+        if key:
+            if demos.resume(key) is None or (session.get("user") and not visitor):
+                session.clear()
+                return redirect(url_for("login"), code=303)
+        elif visitor:
+            session.clear()
+            return redirect(url_for("login"), code=303)
         if request.method=="POST":
             if request.headers.get("Origin") != "https://"+host:
                 abort(403)
@@ -89,8 +109,30 @@ def create_preview():
         if request.endpoint not in public and request.endpoint and not session.get("user"):
             return redirect(url_for("login"),code=303)
     app.before_request_funcs[None].insert(0,guard)
+    @app.teardown_request
+    def release_demo(error):
+        demos.release()
+
+    @app.errorhandler(400)
+    def bad_request(error):
+        if request.endpoint == "login" and error.description.startswith("Form token missing"):
+            return login_page("The sign-in page expired. Please sign in again.", 400)
+        return error
+
+    @app.errorhandler(sqlite3.OperationalError)
+    def storage_error(error):
+        if g.get("demo") and getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL:
+            return "Demo storage is full. Export your results and start a new demo.", 507
+        app.logger.error("Simulator storage error", exc_info=error)
+        return "Simulator storage is unavailable. Please try again.", 503
+
     @app.after_request
     def private_headers(response):
+        # Keep the demo cookie in sync with navigation, without extending the
+        # private operator session or refreshing sessions for automatic polling.
+        if (g.get("demo") and session.get("demo_id") and response.status_code == 200
+                and response.mimetype == "text/html" and request.endpoint != "static"):
+            session.modified = True
         response.headers["Strict-Transport-Security"]="max-age=31536000"
         response.headers["Permissions-Policy"]="camera=(), microphone=(), geolocation=(), payment=()"
         response.headers["Cross-Origin-Opener-Policy"]="same-origin"
@@ -106,33 +148,101 @@ def create_preview():
         with database.connection(account=True) as con:
             con.execute("UPDATE users SET session_version=session_version+1 WHERE username='admin'")
 
+    def login_page(error=None, status=200):
+        return render_template("login.html", starter_password=DEMO_PASSWORD,
+                               returning=bool(g.get("demo")), error=error), status
+
     def login():
         if session.get("user"):
             return redirect(url_for("dashboard"))
-        if request.method=="GET":
-            return render_template("login.html")
-        # Global per-owner budget avoids relying on user-supplied forwarded addresses.
-        if not database.reserve_login("owner"):
-            return render_template("login.html",error="Please wait one minute before trying again."),429,{"Retry-After":"60"}
+        if request.method == "GET":
+            return login_page()
+
         password = request.form.get("password", "")
         username = request.form.get("username", "").strip()
+        if username == "admin" and password == DEMO_PASSWORD:
+            # Even a returning visitor starts empty with the public credentials.
+            # This path cannot unlock saved activity or reset anyone's password.
+            demos.release()
+            workspace = demos.start()
+            if workspace is None:
+                return login_page("All demo sessions are busy. Please try again shortly.", 503)
+            try:
+                user = database.initialize_demo(starter_hash)
+            except Exception:
+                demos.release(discard=True)
+                raise
+            core.start_session(user)
+            session["demo_id"] = workspace.key
+            return redirect(url_for("dashboard"), code=303)
+
+        # The selected workspace has its own login budget and account.
+        demo = g.get("demo")
+        budget = "demo" if demo else "owner"
+        if not database.reserve_login(budget):
+            page, status = login_page("Please wait one minute before trying again.", 429)
+            return page, status, {"Retry-After": "60"}
         with lock:
             user = database.authenticate("admin", password) if len(password) <= 128 else None
-            if user and username == "admin" and not user["must_change"]:
+            expected_role = "demo" if demo else "admin"
+            if user and username == "admin" and user["role"] == expected_role and not user["must_change"]:
                 retire()
                 user["version"] += 1
-                database.clear_logins("owner")
+                database.clear_logins(budget)
                 core.start_session(user)
+                if demo:
+                    session["demo_id"] = demo.key
                 return redirect(url_for("dashboard"), code=303)
-        return render_template("login.html", error="Incorrect username or password. Try again."), 401
+        return login_page("Incorrect username or password. Try again.", 401)
+
+    @app.route("/demo/password", methods=["GET", "POST"])
+    @core.login_required
+    def demo_password():
+        demo = g.get("demo")
+        if not demo or session["user"]["role"] != "demo":
+            abort(404)
+        error = None
+        if request.method == "POST":
+            current = request.form.get("old_password", "")
+            new = request.form.get("new_password", "")
+            if new != request.form.get("confirm_password"):
+                error = "The two new passwords must match."
+            elif new.strip() == DEMO_PASSWORD:
+                error = "Choose a password different from the shared demo password."
+            elif not database.reserve_login("change"):
+                return render_template("demo_password.html", error="Please wait a minute and try again."), 429
+            else:
+                with lock:
+                    try:
+                        if (len(current) <= 128 and database.valid_session(session["user"])
+                                and database.change_password("admin", current, new)):
+                            demo.personalized = True
+                            session["user"] = dict(session["user"], version=session["user"]["version"] + 1)
+                            session.pop("csrf_token", None)
+                            database.clear_logins("change")
+                            flash("Demo password saved for this browser until the demo expires.", "success")
+                            return redirect(url_for("dashboard"), code=303)
+                        error = "Check your current password."
+                    except ValueError as problem:
+                        error = str(problem)
+        return render_template("demo_password.html", error=error)
 
     def logout():
+        keep = None
+        demo = g.get("demo")
         if session.get("user"):
             with lock:
                 if database.valid_session(session["user"]):
                     retire()
+                    if demo and demo.personalized:
+                        keep = demo.key
         session.clear()
-        return redirect(url_for("login"),code=303)
+        if keep:
+            session.permanent = True
+            session["demo_id"] = keep
+        elif demo and not demo.personalized:
+            demos.release(discard=True)
+        return redirect(url_for("login"), code=303)
 
     @core.login_required
     def performance():
