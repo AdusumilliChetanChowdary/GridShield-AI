@@ -16,7 +16,8 @@ BASE = "https://" + HOST
 class PreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with patch.dict(os.environ, RENDER_EXTERNAL_HOSTNAME=HOST):
+        with patch.dict(os.environ, RENDER_EXTERNAL_HOSTNAME=HOST, RENDER="false"):
+            os.environ.pop("GRIDSHIELD_DATABASE_URL", None)
             cls.app = create_preview()
         cls.app.config.update(TESTING=True)
         cls.addClassCleanup(cls.app.extensions["workdir"].cleanup)

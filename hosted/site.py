@@ -32,7 +32,7 @@ def create_preview():
     os.environ.update(APP_SECRET_KEY=secrets.token_urlsafe(48), GRIDSHIELD_HTTPS="1",
                       GRIDSHIELD_BACKEND="minilm", HF_HUB_OFFLINE="1")
     import app as core
-    from .accounts import Accounts, Attempts, identity
+    from .accounts import Accounts, AccountStoreError, Attempts, identity
     from .demos import Workspaces
     from . import performance as results
     from src.grid_simulation import SimulationSettings, network_observations
@@ -40,7 +40,12 @@ def create_preview():
     from .encoder import load_compact
     app=core.app
     app.extensions["workdir"]=work
-    accounts = Accounts(work.name)
+    url = os.environ.pop("GRIDSHIELD_DATABASE_URL", "").strip()
+    if os.getenv("RENDER") == "true" and not url:
+        raise RuntimeError("Link the GridShield account database before starting Render.")
+    accounts = Accounts(work.name, url or None)
+    if url:
+        print("PostgreSQL account store ready.", flush=True)
     attempts = Attempts()
     core._detector=load_compact()
     if core._detector.evaluate("Start charging the battery",GridState()).intent!="start_charge":
@@ -63,7 +68,9 @@ def create_preview():
             abort(400)
         if request.endpoint in {"static", "ready"} or not request.endpoint:
             return
-        if session.get("user") and not workspaces.bind(session["user"], session.get("ticket")):
+        if session.get("user") and (
+                not workspaces.bind(session["user"], session.get("ticket"))
+                or not accounts.current(session["user"])):
             session.clear()
         if request.endpoint not in public and not session.get("user"):
             return redirect(url_for("login"), code=303)
@@ -91,6 +98,10 @@ def create_preview():
         if request.endpoint in {"login", "register"} and error.description.startswith("Form token missing"):
             return login_page("This page expired. Please try again.", 400)
         return error
+
+    @app.errorhandler(AccountStoreError)
+    def account_storage_error(error):
+        return "Account storage is temporarily unavailable. Please try again later.", 503
 
     @app.errorhandler(sqlite3.OperationalError)
     def storage_error(error):

@@ -9,9 +9,14 @@ from threading import Lock
 from time import monotonic
 import unicodedata
 
+import psycopg
 from email_validator import EmailNotValidError, validate_email
 
 from src.auth import MAX_PASSWORD, check_password, hash_password, verify_password
+
+
+class AccountStoreError(Exception):
+    """The account database is unavailable."""
 
 
 def identity(email):
@@ -53,7 +58,8 @@ class Attempts:
 
 
 class Accounts:
-    def __init__(self, directory):
+    def __init__(self, directory, url=None):
+        self.url = url
         self.path = Path(directory) / "accounts.sqlite"
         self.dummy = hash_password(secrets.token_urlsafe())
         with self.transaction() as execute:
@@ -66,12 +72,27 @@ class Accounts:
 
     @contextmanager
     def transaction(self):
+        if self.url:
+            # Only constant, parameterized statements from this module are used.
+            try:
+                with psycopg.connect(self.url, connect_timeout=5,
+                                     options="-c statement_timeout=8000") as db:
+                    yield lambda sql, args=(): db.execute(sql.replace("?", "%s"), args)
+            except psycopg.Error:
+                raise AccountStoreError("Account storage is unavailable.") from None
+            return
+        # Offline tests have a disposable SQLite store and use no hosted credentials.
         db = sqlite3.connect(self.path, timeout=5)
         try:
             with db:
                 yield db.execute
         finally:
             db.close()
+
+    def current(self, user):
+        with self.transaction() as execute:
+            return execute("SELECT 1 FROM gridshield_accounts WHERE account_id=? AND version=?",
+                           (user["account_id"], user["version"])).fetchone() is not None
 
     def register(self, email_key, name, password):
         name = display_name(name)
