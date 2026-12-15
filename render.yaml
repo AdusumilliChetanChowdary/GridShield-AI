@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: gridshield-ai-preview
+    runtime: python
+    plan: free
+    region: singapore
+    autoDeployTrigger: off
+    buildCommand: python restore_weights.py && python -m pip install --only-binary=:all: -r requirements.txt && python -m pip check
+    startCommand: python -m hosted.site
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: GRIDSHIELD_ACCESS_KEY
+        sync: false
+      - key: GRIDSHIELD_TOTP_SECRET
+        sync: false
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: TOKENIZERS_PARALLELISM
+        value: "false"
+      - key: HF_HUB_OFFLINE
+        value: "1"

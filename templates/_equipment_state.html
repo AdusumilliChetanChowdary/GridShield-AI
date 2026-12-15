@@ -1,0 +1,31 @@
+<div class="panel-head"><h2>Current equipment state</h2><a class="btn secondary small" href="{{ url_for('grid') }}">Edit scenario</a></div>
+<div class="soc-head"><span>Battery SOC</span><b id="equipment-soc">{{ '%.3f'|format(state.battery_soc_pct) }}%</b></div><div class="progress"><i id="equipment-soc-bar" style="width:{{ state.battery_soc_pct }}%"></i></div>
+<dl class="equipment-values">
+<dt>SOC operating interval</dt><dd id="equipment-soc-range">{{ state.minimum_soc_pct }} - {{ state.maximum_soc_pct }}%</dd>
+<dt>Stored energy</dt><dd id="equipment-energy">{{ '%.3f'|format(equipment.stored_energy_kwh) }} kWh</dd>
+<dt>Storage mode</dt><dd id="equipment-storage">{{ state.storage_status|title }}</dd>
+<dt>PV / load</dt><dd id="equipment-pv-load">{{ state.pv_output_kw }} / {{ state.load_demand_kw }} kW</dd>
+<dt>PV minus load</dt><dd id="equipment-balance">{{ '%+.3f'|format(state.pv_output_kw-state.load_demand_kw) }} kW</dd>
+<dt>Transformer scenario</dt><dd id="equipment-transformer">{{ state.transformer_status|replace('_',' ')|title }}</dd>
+<dt>Switch / breaker</dt><dd id="equipment-switch-breaker">{{ state.switch_status|title }} / {{ 'Tripped' if state.breaker_tripped else 'In service' }}</dd>
+<dt>Fault / protection</dt><dd id="equipment-fault">{{ 'Active' if state.fault_present else 'Clear' }} / {{ 'Active' if state.protection_action else 'Clear' }}</dd>
+<dt>Price period</dt><dd id="equipment-price">{{ state.electricity_price|replace('_',' ')|title }}</dd>
+<dt>Simulated elapsed time</dt><dd id="equipment-clock">{{ '%.1f'|format(clock_minutes) }} min</dd>
+<dt>Time to charge / discharge limit</dt><dd id="equipment-headroom">{{ '%.1f'|format(equipment.minutes_to_charge_limit) }} / {{ '%.1f'|format(equipment.minutes_to_discharge_limit) }} min</dd>
+</dl><h3>Calculated AC operating point</h3>{% set obs = equipment.observations %}
+<dl class="equipment-values">
+{% for key,title,unit in [('grid_import_kw','Utility import (+) / export (-)','kW'),('transformer_loading_pct','Transformer loading','%'),('line_loading_pct','Line loading','%'),('served_load_kw','Served load','kW'),('unserved_load_kw','Unserved load','kW'),('storage_power_kw','Storage power (+ charging)','kW')] %}<dt>{{ title }}</dt><dd id="equipment-{{ key }}">{{ ('%.3f'|format(obs[key]) ~ ' ' ~ unit) if obs and obs[key] is not none else 'N/A' }}</dd>{% endfor %}
+<dt>Feeder voltage</dt><dd id="equipment-voltage">
+  {%- if obs and obs.bus_voltage_pu[2] is not none -%}
+    {{ '%.4f'|format(obs.bus_voltage_pu[2]) }} pu
+  {%- elif obs and obs.feeder_energized is false -%}Disconnected
+  {%- else -%}Unavailable{%- endif -%}
+</dd>
+</dl>
+{% set solver_help = 'Grid Simulation needs pandapower. Run setup_windows.bat for a new Windows installation or Fix_Grid_Simulation.bat to repair an existing one. On Linux, run sh setup.sh. Restart the app.' %}
+<p id="equipment-error" class="client-error" role="status" data-solver-help="{{ solver_help }}">
+  {%- if equipment.error and "No module named 'pandapower'" in equipment.error -%}
+    {{ solver_help }}
+  {%- else -%}{{ equipment.error or '' }}{%- endif -%}
+</p>
+<ul id="equipment-warnings" class="small">{% for warning in equipment.warnings %}<li>{{ warning }}</li>{% endfor %}</ul><p class="small muted" id="equipment-refresh">Current scenario snapshot</p>

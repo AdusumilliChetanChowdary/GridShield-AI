@@ -1,0 +1,13 @@
+GridShield AI — rights and permissions
+
+The original GridShield AI application and project materials are supplied
+for the authorised recipient's academic work. All rights in original work
+remain with its respective rights holders. No additional permission to
+publish, redistribute, sublicense or commercially use that work is granted
+by this notice. Existing permissions remain in effect.
+
+This notice does not change the terms of separately licensed components.
+The bundled MiniLM model retains its Apache License 2.0 at
+models/minilm/LICENSE. See THIRD_PARTY_NOTICES.md for its source, the
+fine-tuning record and other dependencies. The reference article and
+the university name and marks retain their own notices and terms.

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}Log #{{row.id}} · GridShield AI{% endblock %}{% block content %}
+<div class="page-head"><div><a class="back" href="{{url_for('logs')}}">← Command Logs</a><h1>Audit Record #{{row.id}}</h1><p>{{row.command}}</p></div><span class="badge {{row.label}} large">{{row.label}}</span></div>
+<div class="metric-grid four"><div class="metric-card"><span>Intent</span><strong class="small-value">{{row.intent}}</strong></div><div class="metric-card"><span>Risk</span><strong>{{row.risk_level}}</strong></div><div class="metric-card"><span>Similarity</span><strong>{{'%.1f'|format(row.semantic_confidence*100)}}%</strong></div><div class="metric-card"><span>Rule</span><strong class="small-value">{{row.rule_id}}</strong></div></div>
+<div class="panel"><h3>Decision</h3><p><b>Reason:</b> {{row.reason}}</p><p><b>Action:</b> {{row.action}}</p><p><b>Semantic backend:</b> {{row.semantic_backend}}</p></div>
+<div class="two-col"><div class="panel"><h3>Rule Evidence</h3><dl class="kv">{% for k,v in row.evidence.items() %}<div><dt>{{k|replace('_',' ')|title}}</dt><dd>{{v}}</dd></div>{% endfor %}</dl></div><div class="panel"><h3>Grid State</h3><dl class="kv">{% for k,v in row.grid_state.items() %}<div><dt>{{k|replace('_',' ')|title}}</dt><dd>{{v}}</dd></div>{% endfor %}</dl></div></div>
+{% endblock %}

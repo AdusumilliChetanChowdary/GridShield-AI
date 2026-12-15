@@ -1,0 +1,11 @@
+*.env
+.env*
+*.sqlite*
+*.db*
+private/
+.venv/
+__pycache__/
+*.pyc
+*.log
+models/minilm/model.safetensors
+models/minilm/model.partial

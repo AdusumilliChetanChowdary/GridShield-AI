@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Command Detection · GridShield AI{% endblock %}{% block content %}
+<div class="page-head"><div><h1>Command Detection</h1><p>MiniLM semantic intent mapping with explainable physical-state validation.</p></div><span class="status-chip {{ 'ok' if semantic.available else 'warn' }}">{{ 'MiniLM active' if semantic.available else 'Fallback mode' }}</span></div>
+<div class="panel scenario-panel"><h3>Demo scenarios</h3><div class="scenario-grid">{% for key,s in scenarios.items() %}<a href="{{ url_for('detection', scenario=key) }}" class="scenario-card {{ key }}"><b>{{ s.name }}</b><span>{{ s.command }}</span></a>{% endfor %}</div></div>
+<form method="post" novalidate data-validate="detection"><input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+<div class="panel"><label class="command-label">Control command<textarea name="command" maxlength="500" rows="2" placeholder="Example: Start discharging the battery">{{ command }}</textarea></label><div class="client-error" aria-live="polite"></div></div>
+<div class="panel"><div class="panel-head"><h3>Current Grid State</h3><span class="muted small">Evaluating saves these inputs as the current scenario.</span></div>{% include '_grid_fields.html' %}</div>
+<button class="btn primary xl full" type="submit">Analyze & Evaluate Command</button>
+</form>
+{% if result %}
+<div class="result-card {{ result.label }}"><div class="result-top"><div><span class="eyebrow">Final classification</span><h2>{{ result.label|upper }}</h2><p>{{ result.reason }}</p></div><div class="risk-box"><span>Risk</span><strong>{{ result.risk_level }}</strong></div></div>
+<div class="metric-grid four"><div class="metric-card"><span>Detected intent</span><strong class="small-value">{{ result.intent }}</strong></div><div class="metric-card"><span>Intent model score</span><strong>{{ '%.1f'|format(result.semantic_confidence*100) }}%</strong></div><div class="metric-card"><span>Intent margin</span><strong>{{ '%.1f'|format(result.semantic_margin*100) }}%</strong></div><div class="metric-card"><span>Rule</span><strong class="small-value">{{ result.rule_id }}</strong></div></div>
+<div class="decision-action"><b>System action:</b> {{ result.action }}</div>
+<div class="two-col"><div class="panel inner"><h3>Decision Evidence</h3>{% if result.evidence %}<dl class="kv">{% for k,v in result.evidence.items() %}<div><dt>{{ k|replace('_',' ')|title }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>{% else %}<p class="muted">No additional evidence required.</p>{% endif %}</div><div class="panel inner"><h3>Top Semantic Intents</h3>{% if result.alternative_intents %}<div class="intent-list">{% for name,score in result.alternative_intents %}<div><span>{{ name }}</span><b>{{ '%.2f'|format(score*100) }}%</b></div>{% endfor %}</div>{% else %}<p class="muted">No supported intent identified.</p>{% endif %}</div></div>
+<p class="tiny muted">Scores describe intent only. The classifier probability is temperature calibrated; prototype and rule scores are not probabilities of safety. Log ID: {{ log_id }}</p></div>
+{% endif %}
+{% endblock %}

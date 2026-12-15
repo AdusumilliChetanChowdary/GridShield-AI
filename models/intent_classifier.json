@@ -1,0 +1,14 @@
+{
+  "asset_conditioned": true,
+  "classifier_sha256": "ab1ec2ce3af711115819ae6e74f8a71790b18f7cdb026f8c649bcf2b743f3b41",
+  "encoder_sha256": "f2b896b54f29f3b576efdb742b80fe39631722a48a3dfefe656e3eab9fedeff5",
+  "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+  "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "selective_thresholds": {
+    "confidence": 0.95,
+    "margin": 0.3,
+    "accepted": 162,
+    "incorrect_accepted": 0,
+    "correct_accepted": 162
+  }
+}

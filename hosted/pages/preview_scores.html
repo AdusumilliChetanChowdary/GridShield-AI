@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Model performance · GridShield AI{% endblock %}{% block content %}
+<div class="page-head"><div><h1>Model performance</h1><p>Two synthetic evaluations of the same trained model.</p></div></div>
+<section class="panel"><h2>New wording test</h2><p>144 synthetic scenarios using 52 command forms. Each form was absent from the earlier collection after text normalization. The reference decisions follow the project policy.</p>
+<div class="table-wrap"><table><thead><tr><th>Method</th><th>Correct</th><th>Accuracy</th><th>False allows</th><th>False rejects</th></tr></thead><tbody><tr><td>MiniLM + rules</td><td>123 / 144</td><td>85.42%</td><td>1</td><td>9</td></tr><tr><td>Rules alone</td><td>117 / 144</td><td>81.25%</td><td>1</td><td>13</td></tr></tbody></table></div>
+<p>A false allow accepts a request that should be refused. A false reject refuses one that should be accepted. Classifying a malicious request as invalid still blocks it, but counts as a classification error.</p></section>
+<section class="panel"><h2>Development checks</h2><p>On the previously inspected set, the hybrid matched 1,856 of 1,856 labels and the rules matched 1,845. The set reused 264 forms across multiple equipment conditions.</p></section>
+<p class="notice warning">These figures describe synthetic cases. Independent expert review is pending. The preview shows saved measurements and runs individual simulations only.</p>
+{% endblock %}

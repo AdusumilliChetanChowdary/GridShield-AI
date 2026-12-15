@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Dashboard · GridShield AI{% endblock %}{% block content %}
+<div class="page-head"><div><h1>Smart Grid Security Dashboard</h1><p>MiniLM contextual command analysis with Active Distribution Network physical-logic validation.</p></div><a class="btn primary" href="{{ url_for('detection') }}">Evaluate Command</a></div>
+<div class="metric-grid six">
+{% for label,key in [('Total','total'),('Normal','normal'),('Invalid','invalid'),('Malicious','malicious'),('Refused','blocked'),('Open Alerts','open_alerts')] %}
+<div class="metric-card"><span>{{ label }}</span><strong>{{ counts[key] }}</strong></div>{% endfor %}
+</div>
+<div class="panel"><h3>Detection Pipeline</h3><div class="flow"><span>Control Command</span><b>→</b><span>MiniLM Context</span><b>→</b><span>Intent Analysis</span><b>→</b><span>Physical-Logic Validation</span><b>→</b><span>Normal / Invalid / Malicious</span><b>→</b><span>Alert & Audit</span></div></div>
+<div class="two-col">
+<div class="panel"><div class="panel-head"><h3>Command Distribution</h3></div>
+{% set total = distribution.normal + distribution.invalid + distribution.malicious %}
+{% for key,label in [('normal','Normal'),('invalid','Invalid'),('malicious','Malicious')] %}<div class="bar-row"><span>{{ label }}</span><div class="bar-track"><div class="bar {{ key }}" style="width:{{ (distribution[key] / total * 100) if total else 0 }}%"></div></div><b>{{ distribution[key] }}</b></div>{% endfor %}
+</div>
+<div class="panel"><div class="panel-head"><h3>Recent Commands</h3><a href="{{ url_for('logs') }}">View all</a></div>
+{% if logs %}<div class="table-wrap"><table><thead><tr><th>Command</th><th>Class</th><th>Risk</th></tr></thead><tbody>{% for r in logs %}<tr><td class="command-cell">{{ r.command }}</td><td><span class="badge {{ r.label }}">{{ r.label }}</span></td><td>{{ r.risk_level }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty"><b>No command evaluations yet</b><span>Open Command Detection and evaluate a control command.</span></div>{% endif %}
+</div></div>
+{% endblock %}
