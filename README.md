@@ -11,13 +11,19 @@ python restore_weights.py && python -m pip install --only-binary=:all: -r requir
 python -m hosted.site
 ```
 
-The build checks all model parts against the recorded digest. The app requires the full trained classifier, the prototype bank and a successful default AC calculation. The health endpoint is /healthz. One instance holds one temporary account. A restart discards activity and invalidates sessions. The login budget and authenticator replay guard are local to this process. Keep the service at a single instance. A free service may sleep.
+The build checks all model parts against the recorded digest. The app requires the full trained classifier, the prototype bank and a successful default AC calculation. The health endpoint is /healthz. One instance holds one temporary account. A restart discards activity and invalidates sessions. The login limit applies to this process. Keep the service at a single instance. A free service may sleep.
 
 ## Operator sign-in
 
-Keep credentials in the Render service's private Environment settings. Never paste them into a repository, log, screenshot or message. The username is **admin**. Use GRIDSHIELD_ACCESS_KEY as the password. Enter GRIDSHIELD_TOTP_SECRET as a manual time-based setup key in an authenticator on a private device. Enter the changing six-digit code on the sign-in screen. A new process waits for a fresh code. A key from the local classroom demo cannot open this service.
+Sign in at `/login` with the username **admin** and the private password configured on Render. The existing `GRIDSHIELD_ACCESS_KEY` setting holds the password so upgrades keep the operator's current sign-in. No authenticator setup or code is required. The local classroom login cannot open the hosted simulator.
 
-Rotate both values in Render to revoke access. Generate a new random URL-safe access key from 32 bytes of entropy and a separate random 32-character Base32 authenticator secret from 20 bytes. Keep your Render account protected and limit who may view Environment values. Save and redeploy. Re-enrol your authenticator with the new value. There is no public registration or password reset. If the operator leaves, rotate credentials before giving anyone else access.
+To change the password, open the service in Render, select **Environment**, edit the value of `GRIDSHIELD_ACCESS_KEY` and choose **Save and deploy**. Use a unique password or passphrase of 15 to 128 printable characters. Spaces inside a passphrase are allowed. Store it in a password manager. Keep it out of Git, logs and screenshots. The service refuses to start without a valid password. There is no public password reset.
+
+The preview limits sign-in attempts to five per minute. A new login ends the previous session. Signing out invalidates the session on the server. A restart loads the configured password again and clears temporary simulator data.
+
+## Check sign-in locally
+
+After installing the dependencies and restoring the weights, run `python -m unittest discover -s tests` in a fresh process. The checks use a temporary account and database without contacting the live site.
 
 ## Evaluation scope
 

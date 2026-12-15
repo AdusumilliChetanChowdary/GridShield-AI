@@ -1,39 +1,35 @@
 """One-operator, private, memory-limited GridShield preview behind Render's TLS edge."""
-import base64
 import json
 import os
 import re
 import secrets
 import sys
-import time
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 
-import pyotp
 from flask import abort, redirect, render_template, request, session, url_for
 from jinja2 import FileSystemLoader, ChoiceLoader
 from waitress import create_server
 
 
 def credentials():
-    access = os.environ.pop("GRIDSHIELD_ACCESS_KEY", "")
-    seed = os.environ.pop("GRIDSHIELD_TOTP_SECRET", "")
+    # Keep the existing private Render setting across upgrades and restarts.
+    password = os.environ.pop("GRIDSHIELD_ACCESS_KEY", "")
+    os.environ.pop("GRIDSHIELD_TOTP_SECRET", None)  # Discard legacy configuration.
     host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").lower()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.onrender\.com", host):
         raise RuntimeError("Set the exact onrender.com host. Refusing generic hosts.")
-    if (not re.fullmatch(r"[A-Za-z0-9_-]{24,100}",access) or len(set(access))<10
-            or not re.fullmatch("[A-Z2-7]{32}",seed) or len(set(seed))<10 or seed == access):
-        raise RuntimeError("Set two distinct private credentials in the Render environment.")
-    base64.b32decode(seed)
-    return host, access, pyotp.TOTP(seed)
+    if len(password.strip()) < 15 or len(password) > 128 or not password.isprintable():
+        raise RuntimeError("Set a private password of 15 to 128 characters in GRIDSHIELD_ACCESS_KEY.")
+    return host, password
 
 
 def create_preview():
     if any(n in sys.modules for n in ("app","src.database","src.config")):
         raise RuntimeError("Run the preview as a new process.")
-    host,access,otp=credentials()
+    host, password = credentials()
     os.umask(0o077)
     work=TemporaryDirectory(prefix="gridshield-web-")
     os.environ.pop("GRIDSHIELD_ADMIN_PASSWORD",None)
@@ -48,8 +44,8 @@ def create_preview():
     app=core.app
     app.extensions["workdir"]=work
     database.initialize()
-    database.set_admin_password(access)
-    del access
+    database.set_admin_password(password)
+    del password
     if database.first_sign_in_pending():
         raise RuntimeError("Preview cannot run with a starter password.")
     # No local provisioning path, interactive model fallback or on-demand batch jobs.
@@ -67,9 +63,7 @@ def create_preview():
                       SESSION_REFRESH_EACH_REQUEST=False,PERMANENT_SESSION_LIFETIME=timedelta(minutes=20),
                       MAX_CONTENT_LENGTH=65536,MAX_FORM_MEMORY_SIZE=65536,MAX_FORM_PARTS=64)
     app.jinja_loader=ChoiceLoader([FileSystemLoader(Path(__file__).parent / "pages"),app.jinja_loader])
-    # The service uses one ephemeral account. Every successful login retires old
-    # sessions. Reject the time interval in which this process was created as well.
-    last_step=int(time.time())//30
+    # Serialize sign-in and sign-out so only the newest session stays valid.
     lock=Lock()
     public={"login","root","static","ready"}
     hidden={"first_password","project_material","approved_abstract"}
@@ -113,7 +107,6 @@ def create_preview():
             con.execute("UPDATE users SET session_version=session_version+1 WHERE username='admin'")
 
     def login():
-        nonlocal last_step
         if session.get("user"):
             return redirect(url_for("dashboard"))
         if request.method=="GET":
@@ -121,21 +114,17 @@ def create_preview():
         # Global per-owner budget avoids relying on user-supplied forwarded addresses.
         if not database.reserve_login("owner"):
             return render_template("login.html",error="Please wait one minute before trying again."),429,{"Retry-After":"60"}
-        password=request.form.get("password","")
-        code=request.form.get("otp","").strip()
-        username=request.form.get("username","").strip()
-        user=database.authenticate("admin",password) if len(password)<=128 else None
+        password = request.form.get("password", "")
+        username = request.form.get("username", "").strip()
         with lock:
-            step=int(time.time())//30
-            if (user and username=="admin" and not user["must_change"] and re.fullmatch("[0-9]{6}",code)
-                    and step>last_step and otp.verify(code,for_time=step*30,valid_window=0)):
-                last_step=step
+            user = database.authenticate("admin", password) if len(password) <= 128 else None
+            if user and username == "admin" and not user["must_change"]:
                 retire()
-                user["version"]+=1
+                user["version"] += 1
                 database.clear_logins("owner")
                 core.start_session(user)
-                return redirect(url_for("dashboard"),code=303)
-        return render_template("login.html",error="Check your credentials and try the next authenticator code."),401
+                return redirect(url_for("dashboard"), code=303)
+        return render_template("login.html", error="Incorrect username or password. Try again."), 401
 
     def logout():
         if session.get("user"):
