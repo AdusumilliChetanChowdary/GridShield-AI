@@ -1,7 +1,7 @@
 document.querySelectorAll('.click-row[data-href]').forEach(row=>row.addEventListener('click',()=>location.href=row.dataset.href));
 
 document.querySelectorAll('form[data-validate]').forEach(form=>{
-  if(['login','password'].includes(form.dataset.validate)){
+  if(form.dataset.validate==='password'){
     form.addEventListener('input',()=>{ form.querySelector('.client-error').textContent=''; });
   }
   form.addEventListener('submit',e=>{
@@ -9,10 +9,6 @@ document.querySelectorAll('form[data-validate]').forEach(form=>{
     const box=form.querySelector('.client-error');
     let msg='';
     const val=name=>(form.elements[name]?.value||'').trim();
-    if(type==='login'){
-      if(!val('username')) msg='Enter your username.';
-      else if(!val('password')) msg='Enter your password.';
-    }
     if(type==='detection'){
       if(!val('command')) msg='Enter a control command before evaluation.';
       else if(val('command').length<3) msg='Enter a meaningful control command.';
@@ -37,7 +33,6 @@ document.querySelectorAll('form[data-validate]').forEach(form=>{
     }
     if(msg){
       e.preventDefault();
-      if(type==='login') form.elements[!val('username') ? 'username' : 'password'].focus();
       if(box){box.textContent=msg;box.scrollIntoView({behavior:'smooth',block:'center'});}
     }else if(box){box.textContent='';}
   });

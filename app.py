@@ -19,9 +19,9 @@ from flask import (
 )
 
 from src import database
-from src.auth import MAX_PASSWORD, MIN_PASSWORD, STARTER_PASSWORD
+from src.auth import MAX_PASSWORD, MIN_PASSWORD
 from src.database import (
-    authenticate, change_password, create_alert, dashboard_counts, fetch_alerts,
+    create_alert, dashboard_counts, fetch_alerts,
     fetch_logs, log_command, resolve_alert,
 )
 from src.detector import HybridCommandDetector
@@ -52,17 +52,11 @@ def csrf_token():
 
 @app.before_request
 def protect_forms():
-    if session.get("user") and not database.valid_session(session["user"]):
-        session.clear()
     if request.method == "POST":
         expected = session.get("csrf_token", "")
         actual = request.form.get("csrf_token", "")
         if not expected or not actual.isascii() or not hmac.compare_digest(expected, actual):
             abort(400, "Form token missing or expired. Refresh the page and try again.")
-
-    if (session.get("user", {}).get("must_change")
-            and request.endpoint not in {"first_password", "logout", "static"}):
-        return redirect(url_for("first_password"), code=303)
 
 
 @app.after_request
@@ -180,11 +174,10 @@ def state_from_form(form) -> tuple[GridState | None, list[str]]:
 @app.context_processor
 def common_context():
     return {
-        "user": None if session.get("user", {}).get("must_change") else session.get("user"),
+        "user": session.get("user"),
         "min_password": MIN_PASSWORD,
         "max_password": MAX_PASSWORD,
         "active_path": request.path,
-        "project_files": PROJECT_FILES,
         "csrf_token": csrf_token,
     }
 
@@ -198,8 +191,7 @@ def start_session(user):
     session.clear()
     session.permanent = True
     session["user"] = user
-    if not user["must_change"]:
-        session["grid_state"] = GridState().to_dict()
+    session["grid_state"] = GridState().to_dict()
 
 
 @app.route("/login", methods=["GET","POST"])
@@ -361,7 +353,6 @@ def api_simulation_state():
     return result
 
 
-PROJECT_FILES = {}
 
 @app.route("/grid", methods=["GET", "POST"])
 @login_required
@@ -454,9 +445,13 @@ def download_logs():
 
 
 def load_latest_metrics():
-    return None
+    from hosted.performance import saved
+    metrics, _ = saved()
+    if "run" in request.args and request.args["run"] != metrics["run_id"]:
+        abort(409, "Refresh Model Performance to download your latest result.")
+    return metrics
 
-@app.get("/performance")
+@app.route("/performance", methods=["GET", "POST"])
 def performance():
     abort(404)
 
@@ -474,6 +469,6 @@ def report_txt():
     return Response(report, mimetype="text/plain", headers={"Content-Disposition":"attachment; filename=smart_grid_report.txt"})
 
 
-@app.get("/project")
+@app.route("/project", methods=["GET", "POST"])
 def project():
     abort(404)

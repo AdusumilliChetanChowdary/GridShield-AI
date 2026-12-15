@@ -1,42 +1,33 @@
 # GridShield AI · Render preview
 
-This branch runs a research simulator with a public demo and a separate private operator account. Its public page illustrates a charging decision. All simulations use fictional data. No service connects to physical equipment. The academic documents, expert review materials, saved account databases and private research records stay outside this branch.
+GridShield checks a simulated smart-grid command against its equipment state. The public overview shows an example. The simulator, logs, evaluations and downloads require a registered account. The service has no connection to real equipment.
+
+## Use the preview
+
+1. Open [Register](https://gridshield-ai-preview.onrender.com/register). Enter a display name, an email address and a unique demo-only password of at least eight characters. Confirm it and choose **Register** to open your dashboard.
+2. Use [Login](https://gridshield-ai-preview.onrender.com/login) with the same email and password when returning. Email serves only as an identifier. This preview sends no email and provides no email verification or recovery. Use fictional scenarios, a test address and a display name.
+3. Use **Change password** in the sidebar to update only your account. This signs that account out on its other devices. There is no guest or shared administrator login.
+4. Download results before leaving. Simulation settings are per browser session. Each account has its own temporary activity database with logs, alerts, simulation history and the latest evaluation. Signing out revokes that session. After 20 minutes of inactivity the workspace expires. You can log back in while the service stays running.
+
+**Accounts are temporary.** A service restart, redeploy or sleep clears registrations, sessions and results. Register again after a restart. This single-process preview keeps up to 64 active workspaces with approximately 4 MiB each. It uses salted PBKDF2 password hashes, normalized email lookup digests and per-session tickets. A digest is not a guarantee of anonymity. Do not use real operational data or reuse an important password.
+
+## Evaluate the detector
+
+In **Model Performance**, pick one of eight synthetic dataset selections and choose MiniLM hybrid or rules only. Select the optional same-data comparison for the two main systems and two component tests. The published reference option adds separate synthetic cases alongside the published GloVe figures. Checking the installation leaves saved results intact. One benchmark runs at a time.
+
+Until the first run, the page labels a shared 3,600-row diagnostic example. Running an evaluation replaces it in your own workspace. The report and CSV links identify the result. Each download is checked against the saved run. Reports include confusion counts, macro metrics, uncertainty, command overlap and evaluation limitations. Input files are losslessly compressed in [benchmarks](benchmarks). The index records SHA-256 for the original CSVs and aggregate overlap counts computed with the private training references.
+
+These datasets were inspected during development. On the 1,856-row regression benchmark, the hybrid matched 1,856 labels and rules alone matched 1,845. A separate archived test on 144 synthetic examples with different wording produced 123 and 117 correct decisions, respectively. Independent expert review is pending. Comparing the published figures on different data cannot establish superiority.
 
 ## Start on Render
 
-Use one free Python web service and choose the render-preview branch. Use the settings in [render.yaml](render.yaml). For a direct deployment, use Python 3.12, the build command below and the start command shown next. Render supplies PORT, RENDER and RENDER_EXTERNAL_HOSTNAME. Use Render's HTTPS address for this service.
+Use one free Python web service in Singapore with the `render-preview` branch and [render.yaml](render.yaml). Render supplies PORT, RENDER and RENDER_EXTERNAL_HOSTNAME. Use the service’s HTTPS address. The previous operator key and authenticator settings are ignored. No database or paid plan is required.
 
 ```sh
 python restore_weights.py && python -m pip install --only-binary=:all: -r requirements.txt && python -m pip check
 python -m hosted.site
 ```
 
-The build checks all model parts against the recorded digest. The app requires the full trained classifier, the prototype bank and a successful default AC calculation. The health endpoint is /healthz. Each browser demo has its own temporary account and SQLite database. A restart discards activity and invalidates sessions. The login limit applies to this process. Keep the service at a single instance. A free service may sleep.
+The build verifies the model parts. Startup checks the trained MiniLM classifier and the default AC calculation. The health endpoint is `/healthz`. The compact CPU runtime uses the fine-tuned FP32 weights. To test with synthetic accounts after installation, run `python -m unittest discover -s tests -v` in a fresh process. The tests stay local. To regenerate the shared example explicitly, run `python -m hosted.benchmark`.
 
-## Visitor sign-in
-
-Open `/login`, select **Demo account** to fill both fields, then choose **Sign in**. You can also enter **admin** and **Admin@123** manually. The shared login opens a fresh dashboard every time. Anyone with the link can use the demo. No external account, authenticator or password change is required.
-
-Use **Change password** in the sidebar if you want to reopen your temporary demo after signing out. Choose a unique demo-only password of at least eight characters. Sign in again in the same browser with **admin** and that password. This works only while your browser retains the cookie and the workspace is active. Using the shared login starts over. Other visitors keep their own sessions and the shared password stays the same.
-
-The demo expires after 20 minutes of inactivity or a service restart. Signing out without setting a password releases the workspace. Export any results you want to keep before leaving. Use fictional data only. Each demo has a separate session, command log, alert history, simulation and exports. This free preview allows up to 64 simultaneous demo workspaces, each with about 4 MiB for activity.
-
-## Operator sign-in
-
-In a fresh browser session, sign in at `/login` with the username **admin** and the private password configured on Render. The existing `GRIDSHIELD_ACCESS_KEY` setting holds the password so upgrades keep the operator's current sign-in. No authenticator setup or code is required. The public login cannot open the operator workspace.
-
-To change the password, open the service in Render, select **Environment**, edit the value of `GRIDSHIELD_ACCESS_KEY` and choose **Save and deploy**. Use a unique password or passphrase of 15 to 128 printable characters. Spaces inside a passphrase are allowed. Store it in a password manager. Keep it out of Git, logs and screenshots. The service refuses to start without a valid password. There is no public password reset.
-
-Private password checks allow five attempts per minute per workspace. A new operator login ends the previous operator session. Signing out invalidates the session on the server. A restart loads the configured password again and clears temporary simulator data.
-
-## Check sign-in locally
-
-After installing the dependencies and restoring the weights, run `python -m unittest discover -s tests` in a fresh process. The checks use temporary accounts and databases without contacting the live site.
-
-## Evaluation scope
-
-The compact CPU implementation uses the original fine-tuned FP32 weights, tokenizer, classifier and equipment policy. Its predicted intents and labels matched the full reference implementation on 1,856 development cases and a separate 144-case synthetic stress test. On the latter, the hybrid matched 123 labels and rules alone matched 117. Both recorded one false allow. These are synthetic tests. Independent human review remains pending.
-
-## Use and reporting
-
-This research demonstration is unsuitable for infrastructure control. Store no personal or operational data. Report issues privately to the repository owner, with a redacted reproduction. See [LICENSE](LICENSE) and the [model licence](models/minilm/LICENSE).
+Academic documents, the training corpus, reviewer materials and private records stay outside this branch. See [LICENSE](LICENSE) and the [model licence](models/minilm/LICENSE). Report problems privately to the repository owner with a redacted example.

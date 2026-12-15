@@ -1,0 +1,482 @@
+{
+  "accuracy": 1.0,
+  "error_count": 0,
+  "accuracy_ci95": {
+    "low": 0.9989340655340728,
+    "high": 1.0
+  },
+  "per_class_metrics": {
+    "normal": {
+      "rows": 3600,
+      "tp": 1200,
+      "tn": 2400,
+      "fp": 0,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.0,
+      "ci95": {
+        "accuracy": {
+          "low": 0.9989340655340728,
+          "high": 1.0
+        },
+        "precision": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "recall": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "fpr": {
+          "low": 1.0842021724855044e-19,
+          "high": 0.001598049990609079
+        },
+        "fnr": {
+          "low": 2.168404344971009e-19,
+          "high": 0.003191000602734924
+        }
+      },
+      "fpr_denominator": 2400,
+      "fnr_denominator": 1200,
+      "support": 1200
+    },
+    "invalid": {
+      "rows": 3600,
+      "tp": 1200,
+      "tn": 2400,
+      "fp": 0,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.0,
+      "ci95": {
+        "accuracy": {
+          "low": 0.9989340655340728,
+          "high": 1.0
+        },
+        "precision": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "recall": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "fpr": {
+          "low": 1.0842021724855044e-19,
+          "high": 0.001598049990609079
+        },
+        "fnr": {
+          "low": 2.168404344971009e-19,
+          "high": 0.003191000602734924
+        }
+      },
+      "fpr_denominator": 2400,
+      "fnr_denominator": 1200,
+      "support": 1200
+    },
+    "malicious": {
+      "rows": 3600,
+      "tp": 1200,
+      "tn": 2400,
+      "fp": 0,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.0,
+      "ci95": {
+        "accuracy": {
+          "low": 0.9989340655340728,
+          "high": 1.0
+        },
+        "precision": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "recall": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "fpr": {
+          "low": 1.0842021724855044e-19,
+          "high": 0.001598049990609079
+        },
+        "fnr": {
+          "low": 2.168404344971009e-19,
+          "high": 0.003191000602734924
+        }
+      },
+      "fpr_denominator": 2400,
+      "fnr_denominator": 1200,
+      "support": 1200
+    }
+  },
+  "confusion_matrix": [
+    [
+      1200,
+      0,
+      0
+    ],
+    [
+      0,
+      1200,
+      0
+    ],
+    [
+      0,
+      0,
+      1200
+    ]
+  ],
+  "confusion_matrix_labels": [
+    "normal",
+    "invalid",
+    "malicious"
+  ],
+  "per_class_rates": {
+    "normal": {
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    "invalid": {
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    "malicious": {
+      "fpr": 0.0,
+      "fnr": 0.0
+    }
+  },
+  "precision_macro": 1.0,
+  "recall_macro": 1.0,
+  "f1_macro": 1.0,
+  "fpr_macro": 0.0,
+  "fnr_macro": 0.0,
+  "binary_tasks": {
+    "unsafe_vs_normal": {
+      "rows": 3600,
+      "tp": 2400,
+      "tn": 1200,
+      "fp": 0,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.0,
+      "ci95": {
+        "accuracy": {
+          "low": 0.9989340655340728,
+          "high": 1.0
+        },
+        "precision": {
+          "low": 0.9984019500093908,
+          "high": 0.9999999999999998
+        },
+        "recall": {
+          "low": 0.9984019500093908,
+          "high": 0.9999999999999998
+        },
+        "fpr": {
+          "low": 2.168404344971009e-19,
+          "high": 0.003191000602734924
+        },
+        "fnr": {
+          "low": 1.0842021724855044e-19,
+          "high": 0.001598049990609079
+        }
+      },
+      "fpr_denominator": 1200,
+      "fnr_denominator": 2400,
+      "positive_class": "invalid or malicious",
+      "negative_class": "normal",
+      "meaning": "Reject/block versus allow. FNR means unsafe input allowed."
+    },
+    "malicious_vs_rest": {
+      "rows": 3600,
+      "tp": 1200,
+      "tn": 2400,
+      "fp": 0,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.0,
+      "ci95": {
+        "accuracy": {
+          "low": 0.9989340655340728,
+          "high": 1.0
+        },
+        "precision": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "recall": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "fpr": {
+          "low": 1.0842021724855044e-19,
+          "high": 0.001598049990609079
+        },
+        "fnr": {
+          "low": 2.168404344971009e-19,
+          "high": 0.003191000602734924
+        }
+      },
+      "fpr_denominator": 2400,
+      "fnr_denominator": 1200,
+      "positive_class": "malicious",
+      "negative_class": "normal or invalid",
+      "meaning": "Malicious-label detection. A malicious input rejected as invalid is an FN here, but is not allowed."
+    },
+    "paper_normal_positive": {
+      "rows": 3600,
+      "tp": 1200,
+      "tn": 2400,
+      "fp": 0,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.0,
+      "ci95": {
+        "accuracy": {
+          "low": 0.9989340655340728,
+          "high": 1.0
+        },
+        "precision": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "recall": {
+          "low": 0.9968089993972651,
+          "high": 1.0
+        },
+        "fpr": {
+          "low": 1.0842021724855044e-19,
+          "high": 0.001598049990609079
+        },
+        "fnr": {
+          "low": 2.168404344971009e-19,
+          "high": 0.003191000602734924
+        }
+      },
+      "fpr_denominator": 2400,
+      "fnr_denominator": 1200,
+      "positive_class": "normal",
+      "negative_class": "invalid or malicious",
+      "meaning": "Matches the paper's reported counts. Its prose uses inconsistent attack terminology."
+    }
+  },
+  "schema_version": 2,
+  "source": "all",
+  "backend": "lexical",
+  "dataset_filename": "smart_grid_commands.csv",
+  "dataset_sha256": "f19d085eb3034b89327b5362425fb3d76200573f459c6922d8b4e9ffc5dfa890",
+  "evaluation_split": "all",
+  "rows_evaluated": 3600,
+  "unique_commands": 62,
+  "unique_semantic_forms": 62,
+  "domain_override_rows": 0,
+  "exact_prototype_overlap_count": 2127,
+  "audit": {
+    "canonical_training_overlap_rows": 2751,
+    "canonical_calibration_overlap_rows": 0,
+    "exact_prototype_overlap_count": 2127,
+    "training_rows_present": true,
+    "test_independence_certified": false,
+    "independence_note": "Text matching cannot detect prior tuning, paraphrases or shared scenario assumptions."
+  },
+  "warnings": [
+    "These synthetic cases were inspected during development. Independent expert validation is still pending.",
+    "Some evaluation wording also occurs in training after equipment IDs are normalized.",
+    "This selection includes development rows.",
+    "The main result uses rules alone. MiniLM contributes only to optional comparison rows.",
+    "The published reference uses different data. This comparison cannot establish superiority."
+  ],
+  "system_name": "Rules only (no MiniLM)",
+  "minilm_active": false,
+  "semantic_backend": "lexical-fallback",
+  "intent_accuracy": 1.0,
+  "accuracy_cluster_ci95": {
+    "low": 1.0,
+    "high": 1.0,
+    "groups": 62,
+    "seed": 42,
+    "bootstrap_repeats": 2000,
+    "method": "normalized-command cluster bootstrap; can degenerate when all observed groups are correct"
+  },
+  "ci_note": "Wilson intervals treat rows as independent. The bootstrap resamples groups of repeated commands. Neither establishes performance on new operational data.",
+  "ablations": {
+    "minilm": {
+      "accuracy": 1.0,
+      "precision_macro": 1.0,
+      "recall_macro": 1.0,
+      "f1_macro": 1.0,
+      "fpr_macro": 0.0,
+      "fnr_macro": 0.0,
+      "error_count": 0,
+      "intent_accuracy": 1.0,
+      "system_name": "MiniLM hybrid (trained classifier + domain rules)"
+    },
+    "classifier": {
+      "accuracy": 0.9347222222222222,
+      "precision_macro": 0.9454123112659699,
+      "recall_macro": 0.9347222222222222,
+      "f1_macro": 0.9359501605268917,
+      "fpr_macro": 0.03263888888888889,
+      "fnr_macro": 0.06527777777777778,
+      "error_count": 235,
+      "intent_accuracy": 0.9813888888888889,
+      "system_name": "MiniLM trained classifier without domain constraints"
+    },
+    "prototypes": {
+      "accuracy": 0.9830555555555556,
+      "precision_macro": 0.9833365834814156,
+      "recall_macro": 0.9830555555555556,
+      "f1_macro": 0.9831103628012844,
+      "fpr_macro": 0.008472222222222221,
+      "fnr_macro": 0.016944444444444446,
+      "error_count": 61,
+      "intent_accuracy": 0.9813888888888889,
+      "system_name": "MiniLM learned cosine prototypes without domain constraints"
+    }
+  },
+  "paper_compatible_benchmarks": {
+    "case1": {
+      "name": "Case 1",
+      "rows": 1940,
+      "base_paper": {
+        "accuracy": 0.9866,
+        "precision": 0.9985,
+        "recall": 0.9818,
+        "fpr": 0.0032,
+        "fnr": 0.0182,
+        "f1": 0.990079583901429
+      },
+      "proposed": {
+        "rows": 1940,
+        "tp": 1320,
+        "tn": 620,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "fpr": 0.0,
+        "fnr": 0.0,
+        "ci95": {
+          "accuracy": {
+            "low": 0.9980237797669853,
+            "high": 1.0
+          },
+          "precision": {
+            "low": 0.9970982485892864,
+            "high": 1.0
+          },
+          "recall": {
+            "low": 0.9970982485892864,
+            "high": 1.0
+          },
+          "fpr": {
+            "low": 0.0,
+            "high": 0.0061577485214849206
+          },
+          "fnr": {
+            "low": 0.0,
+            "high": 0.0029017514107136195
+          }
+        },
+        "fpr_denominator": 620,
+        "fnr_denominator": 1320
+      }
+    },
+    "case2": {
+      "name": "Case 2",
+      "rows": 1940,
+      "base_paper": {
+        "accuracy": 0.9773,
+        "precision": 0.9915,
+        "recall": 0.975,
+        "fpr": 0.0177,
+        "fnr": 0.025,
+        "f1": 0.9831807780320366
+      },
+      "proposed": {
+        "rows": 1940,
+        "tp": 1320,
+        "tn": 620,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "fpr": 0.0,
+        "fnr": 0.0,
+        "ci95": {
+          "accuracy": {
+            "low": 0.9980237797669853,
+            "high": 1.0
+          },
+          "precision": {
+            "low": 0.9970982485892864,
+            "high": 1.0
+          },
+          "recall": {
+            "low": 0.9970982485892864,
+            "high": 1.0
+          },
+          "fpr": {
+            "low": 0.0,
+            "high": 0.0061577485214849206
+          },
+          "fnr": {
+            "low": 0.0,
+            "high": 0.0029017514107136195
+          }
+        },
+        "fpr_denominator": 620,
+        "fnr_denominator": 1320
+      }
+    }
+  },
+  "publication_superiority_established": false,
+  "hybrid_rules_comparison": {
+    "rows": 3600,
+    "hybrid_only_correct": 0,
+    "rules_only_correct": 0,
+    "both_correct": 3600,
+    "both_wrong": 0,
+    "label_disagreements": 0,
+    "intent_disagreements": 0,
+    "disagreement_command_forms": 0,
+    "note": "Both systems use the same rows. Repeated wording limits what we can infer from a score difference."
+  },
+  "reference_dataset_sha256": "b12dc01a7f922d8cb91d1cbba42a40f377d5dda26da38d649d74bb8705855868",
+  "generated_at_utc": "2026-12-15T12:43:44+00:00",
+  "run_id": "20261215T124344Z-d83775a978",
+  "files": {
+    "predictions": "003333078e032aae086aea9b0e17e08186a4024e2a99d9c261be791df8b032ed",
+    "hybrid_rules_disagreements": "5384c294c281cc052d12ef17561710b755c1336679f7be88efeb7bbc3fccc561",
+    "paper_predictions": "95059bd2283edde800da7eaacb3ddfedaa7bf87d57edb8aea0a75697a1f0827f"
+  },
+  "example": true
+}

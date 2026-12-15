@@ -12,8 +12,6 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.12"
-      - key: GRIDSHIELD_ACCESS_KEY
-        sync: false
       - key: OPENBLAS_NUM_THREADS
         value: "1"
       - key: OMP_NUM_THREADS

@@ -3,35 +3,26 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextvars import ContextVar
-from time import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List
 
-from flask import g, has_request_context
+from flask import g
 
-from .auth import STARTER_PASSWORD, check_password, hash_password, needs_upgrade, verify_password
-from .config import DB_PATH
-
-# During a request both account checks and activity use the selected workspace.
-# Looking up a missing binding must fail closed, never open the operator database.
+# Only authenticated requests can bind an activity database.
 _transaction = ContextVar("gridshield_db", default=None)
-LOGIN_LIMIT = 5
-LOGIN_WINDOW = 60
-
 
 
 @contextmanager
-def connection(*, account=False):
-    path = g.grid_db if has_request_context() else DB_PATH
+def connection():
+    path = g.grid_db
     active = _transaction.get()
     if active is not None and active[0] == path:
         yield active[1]
         return
     conn = sqlite3.connect(path, timeout=10)
     conn.row_factory = sqlite3.Row
-    if path != DB_PATH:
-        conn.execute("PRAGMA max_page_count=1024")  # ~4 MiB per disposable demo
+    conn.execute("PRAGMA max_page_count=1024")  # ~4 MiB per disposable demo
     token = _transaction.set((path, conn))
     try:
         yield conn
@@ -44,26 +35,16 @@ def connection(*, account=False):
         conn.close()
 
 
-def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
-    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
-    if column not in existing:
-        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
-
-
-def initialize(*, account=False) -> None:
-    with connection(account=account) as conn:
+def initialize() -> None:
+    with connection() as conn:
         conn.executescript(
             """
-            CREATE TABLE IF NOT EXISTS login_attempts (
-                source TEXT NOT NULL,
-                attempted_at REAL NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT 'operator',
-                created_at TEXT NOT NULL
+            CREATE TABLE IF NOT EXISTS last_result (
+                id INTEGER PRIMARY KEY CHECK(id=1),
+                metrics TEXT NOT NULL,
+                predictions BLOB NOT NULL,
+                hybrid_rules_disagreements BLOB,
+                paper_predictions BLOB
             );
 
             CREATE TABLE IF NOT EXISTS command_logs (
@@ -103,117 +84,6 @@ def initialize(*, account=False) -> None:
             );
             """
         )
-
-        # Serialize schema changes when both launchers open a new installation.
-        conn.execute("BEGIN IMMEDIATE")
-        _ensure_column(conn, "command_logs", "semantic_margin", "REAL NOT NULL DEFAULT 0")
-        _ensure_column(conn, "command_logs", "rule_id", "TEXT NOT NULL DEFAULT ''")
-        _ensure_column(conn, "command_logs", "evidence_json", "TEXT NOT NULL DEFAULT '{}'")
-
-        _ensure_column(conn, "users", "session_version", "INTEGER NOT NULL DEFAULT 1")
-        if "must_change" not in {r["name"] for r in conn.execute("PRAGMA table_info(users)")}:
-            conn.execute("ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0")
-            # A legacy copy may already have the sample password. Keep all other hashes intact.
-            row = conn.execute("SELECT password_hash FROM users WHERE username='admin'").fetchone()
-            if row and verify_password(STARTER_PASSWORD, row[0]):
-                conn.execute("UPDATE users SET must_change=1, session_version=session_version+1 "
-                             "WHERE username='admin'")
-
-
-def initialize_demo(starter_hash):
-    """Create a demo principal in a fresh database. Never touch the private user."""
-    if g.grid_db == DB_PATH or g.grid_db != g.demo.path:
-        raise RuntimeError("An isolated database is required for a demo.")
-    initialize()
-    with connection() as conn:
-        conn.execute(
-            "INSERT INTO users(username, password_hash, role, created_at) VALUES(?,?,?,?)",
-            ("admin", starter_hash, "demo", datetime.now(timezone.utc).isoformat()),
-        )
-    return {"username": "admin", "role": "demo", "version": 1, "must_change": False}
-
-
-def admin_exists() -> bool:
-    with connection(account=True) as conn:
-        return conn.execute("SELECT 1 FROM users WHERE username='admin'").fetchone() is not None
-
-
-def first_sign_in_pending() -> bool:
-    with connection(account=True) as conn:
-        row = conn.execute("SELECT must_change FROM users WHERE username='admin'").fetchone()
-        return bool(row and row[0])
-
-
-def set_admin_password(password: str, *, reset: bool = False) -> None:
-    """Local provisioning only. Never overwrite an existing password on startup."""
-    initial = not reset and password == STARTER_PASSWORD
-    check_password(password, initial=initial)
-    with connection(account=True) as conn:
-        if reset:
-            cursor = conn.execute(
-                "UPDATE users SET password_hash=?, must_change=0, session_version=session_version+1 WHERE username='admin'",
-                (hash_password(password),))
-            if not cursor.rowcount:
-                raise ValueError("No administrator exists yet. Start the application first.")
-        else:
-            conn.execute(
-                "INSERT OR IGNORE INTO users(username,password_hash,role,created_at,must_change) VALUES(?,?,?,?,?)",
-                ("admin", hash_password(password), "admin", datetime.now(timezone.utc).isoformat(), int(initial)),
-            )
-
-
-def valid_session(user) -> bool:
-    if not isinstance(user, dict) or not user.get("username"):
-        return False
-    with connection(account=True) as conn:
-        row = conn.execute("SELECT session_version,role,must_change FROM users WHERE username=?",
-                           (user["username"],)).fetchone()
-        return bool(row and row["session_version"] == user.get("version") and row["role"] == user.get("role")
-                    and bool(row["must_change"]) == bool(user.get("must_change")))
-
-
-def reserve_login(source: str) -> bool:
-    """Count each attempt before hashing. SQLite serialises concurrent reservations."""
-    now = time()
-    with connection(account=True) as conn:
-        conn.execute("DELETE FROM login_attempts WHERE attempted_at <= ?", (now - LOGIN_WINDOW,))
-        n = conn.execute("SELECT COUNT(*) FROM login_attempts WHERE source=?", (source,)).fetchone()[0]
-        if n >= LOGIN_LIMIT:
-            return False
-        conn.execute("INSERT INTO login_attempts VALUES (?,?)", (source, now))
-        return True
-
-
-def clear_logins(source: str) -> None:
-    with connection(account=True) as conn:
-        conn.execute("DELETE FROM login_attempts WHERE source=?", (source,))
-
-
-def authenticate(username: str, password: str) -> Optional[Dict]:
-    with connection(account=True) as conn:
-        row = conn.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
-        if not row or not verify_password(password, row["password_hash"]):
-            return None
-        if needs_upgrade(row["password_hash"]):
-            conn.execute("UPDATE users SET password_hash=? WHERE id=? AND password_hash=?",
-                         (hash_password(password), row["id"], row["password_hash"]))
-        return {"username": row["username"], "role": row["role"], "version": row["session_version"],
-                "must_change": bool(row["must_change"])}
-
-
-def change_password(username: str, old_password: str, new_password: str) -> bool:
-    check_password(new_password)
-    if new_password == old_password:
-        raise ValueError("Choose a different password.")
-    with connection(account=True) as conn:
-        row = conn.execute("SELECT password_hash FROM users WHERE username=?", (username,)).fetchone()
-        if not row or not verify_password(old_password, row[0]):
-            return False
-        cursor = conn.execute(
-            "UPDATE users SET password_hash=?, must_change=0, session_version=session_version+1 WHERE username=? AND password_hash=?",
-            (hash_password(new_password), username, row[0]),
-        )
-        return cursor.rowcount == 1
 
 
 def get_log(log_id: int):

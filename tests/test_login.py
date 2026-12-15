@@ -1,177 +1,182 @@
-"""Offline sign-in checks. No real service or operator credentials are used."""
+"""Run offline in a fresh process with the restored preview weights."""
+import csv
+import io
 import os
 import re
 import secrets
 import unittest
 from unittest.mock import patch
 
-from hosted.site import create_preview, credentials
-
+from hosted.site import create_preview
 
 HOST = "gridshield-test.onrender.com"
 BASE = "https://" + HOST
 
 
-class LoginTests(unittest.TestCase):
+class PreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.password = "test phrase " + secrets.token_urlsafe(24)
-        with patch.dict(os.environ, RENDER_EXTERNAL_HOSTNAME=HOST,
-                        GRIDSHIELD_ACCESS_KEY=cls.password):
-            os.environ.pop("GRIDSHIELD_TOTP_SECRET", None)
+        with patch.dict(os.environ, RENDER_EXTERNAL_HOSTNAME=HOST):
             cls.app = create_preview()
+        cls.app.config.update(TESTING=True)
         cls.addClassCleanup(cls.app.extensions["workdir"].cleanup)
 
     def setUp(self):
-        from src import database
-        database.clear_logins("owner")
         self.client = self.app.test_client()
+        self.email = secrets.token_hex(12) + "@example.com"
+        self.password = secrets.token_urlsafe(15)
 
-    def form(self, client=None):
-        page = (client or self.client).get("/login", base_url=BASE)
-        token = re.search(r'name="csrf_token" value="([^"]+)"', page.text)[1]
-        return dict(csrf_token=token, username="admin", password=self.password)
+    def get(self, path, client=None):
+        return (client or self.client).get(path, base_url=BASE)
 
-    def login(self, data, client=None, origin=BASE):
-        return (client or self.client).post("/login", base_url=BASE, data=data,
-                                            headers={"Origin": origin})
+    def post(self, path, client=None, *, origin=BASE, **data):
+        client = client or self.client
+        if "csrf_token" not in data:
+            page = self.get("/dashboard" if path == "/logout" else path, client)
+            data["csrf_token"] = re.search('name="csrf_token" value="([^"]+)"', page.text)[1]
+        return client.post(path, base_url=BASE, data=data, headers={"Origin": origin})
 
-    def test_no_public_password(self):
-        for value in ("", "too short", " " * 20):
-            with patch.dict(os.environ, RENDER_EXTERNAL_HOSTNAME=HOST,
-                            GRIDSHIELD_ACCESS_KEY=value):
-                with self.assertRaises(RuntimeError):
-                    credentials()
+    def register(self, client=None, **overrides):
+        args = dict(full_name="Test User", email=self.email, password=self.password,
+                    confirm_password=self.password)
+        return self.post("/register", client, **dict(args, **overrides))
 
-    def test_login_page_and_private_routes(self):
-        page = self.client.get("/login", base_url=BASE)
-        self.assertEqual(page.status_code, 200)
-        self.assertIn('name="username"', page.text)
-        self.assertIn('type="password"', page.text)
-        self.assertIn('autocomplete="current-password"', page.text)
-        for text in ("Authenticator", "Access key", 'name="otp"', self.password):
-            self.assertNotIn(text, page.text)
-        for path in ("/dashboard", "/simulation", "/logs.csv", "/api/grid-state"):
-            self.assertEqual(self.client.get(path, base_url=BASE).location, "/login")
-        self.assertEqual(self.client.get("/first-password", base_url=BASE).status_code, 404)
+    def login(self, client=None, **overrides):
+        args = dict(email=self.email, password=self.password)
+        return self.post("/login", client, **dict(args, **overrides))
 
-    def test_sign_in_session_replacement_and_logout(self):
-        response = self.login(self.form())
-        self.assertEqual(response.location, "/dashboard")
-        for attr in ("__Host-gridshield", "HttpOnly", "Secure", "SameSite=Strict"):
-            self.assertIn(attr, response.headers["Set-Cookie"])
-        self.assertEqual(self.client.get("/simulation", base_url=BASE).status_code, 200)
-        second = self.app.test_client()
-        self.assertEqual(self.login(self.form(second), second).location, "/dashboard")
-        self.assertEqual(self.client.get("/dashboard", base_url=BASE).location, "/login")
-        dashboard = second.get("/dashboard", base_url=BASE)
-        token = re.search(r'name="csrf_token" value="([^"]+)"', dashboard.text)[1]
-        cookie = second.get_cookie("__Host-gridshield", domain=HOST)
-        logout = second.post("/logout", base_url=BASE, data={"csrf_token": token},
-                             headers={"Origin": BASE})
-        self.assertEqual(logout.location, "/login")
-        second.set_cookie("__Host-gridshield", cookie.value, domain=HOST)
-        self.assertEqual(second.get("/dashboard", base_url=BASE).location, "/login")
+    def test_registration_required(self):
+        for path in ("/dashboard", "/grid", "/project", "/reports", "/report.txt", "/simulation",
+                     "/api/simulation-state", "/performance", "/logs.csv", "/api/grid-state",
+                     "/performance/unknown/predictions.csv"):
+            self.assertEqual(self.get(path).location, "/login")
+        for path in ("/first-password", "/demo/password", "/materials", "/approved-abstract"):
+            self.assertEqual(self.get(path).status_code, 404)
+        page = self.get("/login")
+        self.assertIn('type="email"', page.text)
+        self.assertIn('href="/register"', page.text)
+        self.assertNotIn('name="username"', page.text)
+        self.assertNotIn("Authenticator", page.text)
+        self.assertEqual(self.post("/login", username="admin", password="Admin@123").status_code, 400)
+        self.assertEqual(self.get("/dashboard").location, "/login")
 
-    def test_form_protection_and_login_limit(self):
-        form = self.form()
-        self.assertEqual(self.login(dict(form, csrf_token="")).status_code, 400)
-        self.assertEqual(self.login(form, origin="https://other.invalid").status_code, 403)
-        self.assertEqual(self.login(dict(form, username="other")).status_code, 401)
-        for _ in range(4):
-            result = self.login(dict(form, password="incorrect"))
-            self.assertEqual(result.status_code, 401)
-            self.assertIn("Incorrect username or password", result.text)
-        result = self.login(form)
-        self.assertEqual(result.status_code, 429)
-        self.assertEqual(result.headers["Retry-After"], "60")
-        self.assertEqual(self.client.get("/simulation", base_url=BASE).location, "/login")
-
-    def demo_login(self, client):
-        form = dict(self.form(client), password="Admin@123")
-        result = self.login(form, client)
-        self.assertEqual(result.status_code, 303)
-        self.assertEqual(result.location, "/dashboard")
-        self.assertIn("Change password", client.get("/dashboard", base_url=BASE).text)
-
-    def submit(self, client, route, form):
-        page = client.get(route, base_url=BASE)
-        token = re.search(r'name="csrf_token" value="([^"]+)"', page.text)[1]
-        return client.post(route, base_url=BASE, data=dict(form, csrf_token=token),
-                           headers={"Origin": BASE})
-
-    def record(self, client, phrase):
-        data = dict(command=phrase, pv_output_kw=70, load_demand_kw=90,
-                    battery_soc_pct=52, minimum_soc_pct=20, maximum_soc_pct=95)
-        result = self.submit(client, "/detection", data)
-        self.assertEqual(result.status_code, 200)
-        self.assertIn("Command evaluation completed", result.text)
-
-    def test_public_pair_only_starts_an_empty_demo(self):
-        self.assertIn("admin /", self.client.get("/login", base_url=BASE).text)
-        self.assertIn("Admin@123", self.client.get("/login", base_url=BASE).text)
-        form = self.form()
-        self.assertEqual(self.login(dict(form, username="other", password="Admin@123")).status_code, 401)
-        for _ in range(4):
-            self.assertEqual(self.login(dict(form, password="incorrect")).status_code, 401)
-        self.assertEqual(self.login(form).status_code, 429)
-        self.demo_login(self.client)
-        self.assertIn("No command evaluations yet", self.client.get("/dashboard", base_url=BASE).text)
-        # The public demo never clears private sign-in throttling.
+    def test_validation_duplicate_and_confirmation(self):
+        for values in (dict(email="not an email"), dict(full_name=" "), dict(confirm_password="other"),
+                       dict(password="short", confirm_password="short"), dict(full_name="x"*81)):
+            self.assertEqual(self.register(**values).status_code, 400)
+        self.assertEqual(self.register().location, "/dashboard")
         other = self.app.test_client()
-        self.assertEqual(self.login(self.form(other), other).status_code, 429)
+        alt = secrets.token_urlsafe(14)
+        duplicate = self.register(other, email=self.email.upper(), password=alt, confirm_password=alt)
+        self.assertEqual(duplicate.status_code, 400)
+        self.assertNotIn(alt, duplicate.text)
+        self.assertEqual(self.login(other, password=alt).status_code, 401)
+        self.assertEqual(self.login(other, email=self.email.upper()).location, "/dashboard")
 
-    def test_simultaneous_visitors_and_operator_are_separate(self):
-        from concurrent.futures import ThreadPoolExecutor
-        one, two, owner = (self.app.test_client() for _ in range(3))
-        self.assertEqual(self.login(self.form(owner), owner).location, "/dashboard")
-        self.assertEqual(owner.get("/demo/password", base_url=BASE).status_code, 404)
-        with ThreadPoolExecutor(2) as pool:
-            list(pool.map(self.demo_login, (one, two)))
-        self.record(one, "Start charging the battery")
-        self.record(two, "Discharge the battery")
-        self.record(owner, "Open the distribution switch")
-        for client, own, other, private in (
-            (one, "Start charging the battery", "Discharge the battery", "Open the distribution switch"),
-            (two, "Discharge the battery", "Start charging the battery", "Open the distribution switch"),
-            (owner, "Open the distribution switch", "Discharge the battery", "Start charging the battery"),
-        ):
-            for path in ("/logs", "/logs/1", "/logs.csv"):
-                rows = client.get(path, base_url=BASE, buffered=True).text
-                self.assertIn(own, rows)
-                self.assertNotIn(other, rows)
-                self.assertNotIn(private, rows)
-            self.assertIn("Commands: 1", client.get("/report.txt", base_url=BASE).text)
-        old = one.get_cookie("__Host-gridshield", domain=HOST)
-        token = re.search(r'name="csrf_token" value="([^"]+)"', one.get("/dashboard", base_url=BASE).text)[1]
-        one.post("/logout", base_url=BASE, data=dict(csrf_token=token), headers={"Origin": BASE})
-        one.set_cookie("__Host-gridshield", old.value, domain=HOST)
-        self.assertEqual(one.get("/simulation", base_url=BASE).location, "/login")
-        self.assertEqual(two.get("/simulation", base_url=BASE).status_code, 200)
-        self.assertEqual(owner.get("/simulation", base_url=BASE).status_code, 200)
+    def test_origin_token_cookie_and_logout(self):
+        self.assertEqual(self.post("/register", csrf_token="invalid").status_code, 400)
+        self.assertEqual(self.post("/register", origin="https://example.com").status_code, 403)
+        response = self.register()
+        for part in ("__Host-gridshield", "HttpOnly", "Secure", "SameSite=Strict"):
+            self.assertIn(part, response.headers["Set-Cookie"])
+        cookie = self.client.get_cookie("__Host-gridshield", domain=HOST)
+        self.assertEqual(self.post("/logout").location, "/login")
+        self.client.set_cookie("__Host-gridshield", cookie.value, domain=HOST)
+        self.assertEqual(self.get("/dashboard").location, "/login")
 
-    def test_browser_password_does_not_change_the_public_login(self):
-        one, two = self.client, self.app.test_client()
-        self.demo_login(one)
-        self.record(one, "Start charging the battery")
-        personal = secrets.token_urlsafe(8)
-        form = dict(old_password="Admin@123", new_password=personal, confirm_password=personal)
-        rejected = self.submit(one, "/demo/password", dict(form, old_password="wrong"))
-        self.assertIn("Check your current password", rejected.text)
-        self.assertEqual(self.submit(one, "/demo/password", form).location, "/dashboard")
-        token = re.search(r'name="csrf_token" value="([^"]+)"', one.get("/dashboard", base_url=BASE).text)[1]
-        one.post("/logout", base_url=BASE, data=dict(csrf_token=token), headers={"Origin": BASE})
-        self.assertEqual(one.get("/simulation", base_url=BASE).location, "/login")
-        self.assertEqual(self.login(dict(self.form(two), password=personal), two).status_code, 401)
-        self.demo_login(two)
-        self.assertIn("Commands: 0", two.get("/report.txt", base_url=BASE).text)
-        self.assertEqual(self.login(dict(self.form(one), password=personal), one).location, "/dashboard")
-        self.assertIn("Commands: 1", one.get("/report.txt", base_url=BASE).text)
-        self.assertIn("Start charging the battery", one.get("/logs.csv", base_url=BASE).text)
+    def test_three_accounts_with_same_display_name_and_password_change(self):
+        # Separate browsers and the same display name must never merge accounts.
+        self.register()
+        same = self.app.test_client()
+        self.assertEqual(self.login(same).location, "/dashboard")
+        others = [(self.app.test_client(), secrets.token_hex(8) + "@example.com",
+                   secrets.token_urlsafe(12)) for _ in range(2)]
+        for client, email, password in others:
+            self.assertEqual(self.register(client, email=email, password=password,
+                                           confirm_password=password).location, "/dashboard")
+        new = secrets.token_urlsafe(12)
+        for old, confirm in (("incorrect", new), (self.password, "mismatch")):
+            self.assertEqual(self.post("/project", old_password=old, new_password=new,
+                                       confirm_password=confirm).status_code, 400)
+        self.assertEqual(self.post("/project", old_password=self.password, new_password=new,
+                                   confirm_password=new).location, "/project#password")
+        self.assertEqual(self.get("/dashboard", same).location, "/login")
+        self.assertEqual(self.get("/dashboard").status_code, 200)
+        self.post("/logout")
+        self.assertEqual(self.login().status_code, 401)
+        self.assertEqual(self.login(password=new).location, "/dashboard")
+        for client, email, password in others:
+            self.assertEqual(self.get("/dashboard", client).status_code, 200)
+            self.post("/logout", client)
+            self.assertEqual(self.login(client, email=email, password=password).location, "/dashboard")
 
-    def test_expired_demo_cannot_reopen_private_data(self):
-        self.demo_login(self.client)
-        with patch("hosted.demos.monotonic", return_value=10**12):
-            self.assertEqual(self.client.get("/logs.csv", base_url=BASE).location, "/login")
-        self.demo_login(self.client)
-        self.assertIn("Commands: 0", self.client.get("/report.txt", base_url=BASE).text)
+    def test_login_throttling_is_per_identity(self):
+        self.register()
+        self.post("/logout")
+        for _ in range(5):
+            self.assertEqual(self.login(password="incorrect").status_code, 401)
+        self.assertEqual(self.login().status_code, 429)
+        other = self.app.test_client()
+        self.assertEqual(self.register(other, email="second@example.com").location, "/dashboard")
+        self.post("/logout", other)
+        self.assertEqual(self.login(other, email="second@example.com").location, "/dashboard")
+
+    def test_separate_activity_in_one_browser(self):
+        from app import DEMO_SCENARIOS
+        self.register()
+        example = DEMO_SCENARIOS["malicious"]
+        self.post("/detection", command=example["command"], **example["state"])
+        for path in ("/dashboard", "/grid", "/simulation", "/alerts", "/logs", "/reports",
+                     "/logs/1", "/project", "/api/simulation-state", "/api/grid-state"):
+            self.assertEqual(self.get(path).status_code, 200, path)
+        self.assertIn(example["command"], self.get("/logs.csv").text)
+        self.post("/logout")
+        self.register(email="unrelated@example.com")
+        self.assertNotIn(example["command"], self.get("/logs.csv").text)
+        self.assertEqual(self.get("/logs/1").location, "/logs")
+        self.assertIn("log was not found", self.get("/logs").text)
+        self.assertNotIn(example["command"], self.get("/alerts").text)
+        self.post("/logout")
+        self.login()
+        self.assertIn(example["command"], self.get("/logs.csv").text)
+
+    def test_expired_session_can_reopen_account(self):
+        from hosted.demos import monotonic
+        self.register()
+        with patch("hosted.demos.monotonic", return_value=monotonic() + 1201):
+            self.assertEqual(self.get("/dashboard").location, "/login")
+            self.assertEqual(self.login().location, "/dashboard")
+
+    def test_real_evaluation_and_download_isolation(self):
+        self.register()
+        other = self.app.test_client()
+        self.register(other, email="benchmark@example.com")
+        page = self.get("/performance")
+        self.assertEqual(page.text.count('data-rows="'), 8)
+        self.assertIn("Example result", page.text)
+        args = dict(backend="minilm", evaluation_source="fresh", ablations="on", paper_reference="on")
+        self.assertEqual(self.post("/performance", action="check_model", **args).status_code, 200)
+        self.assertIn("Example result", self.get("/performance").text)
+        self.assertEqual(self.post("/performance", action="evaluate", **args).location, "/performance#result")
+        page = self.get("/performance")
+        for name in ("Your saved result", "Published reference comparison", "Same-data system comparison",
+                     "0 / 1856", "Three-class confusion matrix", "Evaluation audit"):
+            self.assertIn(name, page.text)
+        links = re.findall(r'href="(/performance/[^"]+\.csv)"', page.text)
+        self.assertEqual(len(links), 3)
+        for link in links:
+            self.assertEqual(self.get(link, other).status_code, 409)
+            data = self.get(link)
+            self.assertEqual(data.mimetype, "text/csv")
+            rows = list(csv.DictReader(io.StringIO(data.text)))
+            if link.endswith("/predictions.csv"):
+                self.assertEqual(len(rows), 1856)
+                self.assertEqual(sum(r["true_label"] != r["predicted_label"] for r in rows), 0)
+                self.assertEqual(sum(r["true_label"] != r["lexical_label"] for r in rows), 11)
+        self.assertIn("YOUR SAVED RUN", self.get("/report.txt").text)
+        self.assertIn("EXAMPLE RUN", self.get("/report.txt", other).text)
+        self.assertEqual(self.post("/performance", backend="unknown", evaluation_source="fresh").status_code, 400)
+        self.assertIn("Your saved result", self.get("/performance").text)
+        self.assertEqual(self.post("/performance", backend="lexical", evaluation_source="all").status_code, 303)
+        self.assertIn("0 / 3600", self.get("/performance").text)
+        self.assertEqual(self.get(links[0]).status_code, 409)

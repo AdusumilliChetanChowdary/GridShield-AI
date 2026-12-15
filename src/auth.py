@@ -5,22 +5,14 @@ import hmac
 import os
 
 _ITERATIONS = 600_000
-STARTER_PASSWORD = ""  # disabled in the hosted preview
 MIN_PASSWORD = 8
 MAX_PASSWORD = 128
 
 
-def check_password(password: str, *, initial=False) -> None:
+def check_password(password: str) -> None:
     """Apply the same limits to account creation, reset and password changes."""
     if not isinstance(password, str) or not MIN_PASSWORD <= len(password.strip()) or len(password) > MAX_PASSWORD:
         raise ValueError(f"Use {MIN_PASSWORD} to {MAX_PASSWORD} characters. Outer spaces do not count toward the minimum.")
-    if not initial and password.strip() == STARTER_PASSWORD:
-        raise ValueError("Choose a password different from the starter password.")
-
-
-def needs_upgrade(encoded: str) -> bool:
-    return int(encoded.split("$", 2)[1]) < _ITERATIONS
-
 
 
 def hash_password(password: str, salt: bytes | None = None) -> str:

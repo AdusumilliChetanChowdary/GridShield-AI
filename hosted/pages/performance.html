@@ -1,0 +1,63 @@
+{% extends 'base.html' %}{% block title %}Model Performance · GridShield AI{% endblock %}{% block content %}
+<div class="page-head"><div><h1>Model Performance</h1><p>Measured results with auditable predictions and explicit error-rate definitions.</p></div></div>
+<div class="notice info"><b>Research scope.</b> These synthetic datasets were inspected during development. The results measure regression performance. Independent validation is pending. The published GloVe scores come from different data.</div>
+<div class="metric-grid four">
+<div class="metric-card"><span>Selected rows</span><strong id="selected-rows">{{dataset_rows}}</strong></div>
+<div class="metric-card"><span>Command strings</span><strong id="selected-commands">{{unique_commands}}</strong></div>
+<div class="metric-card"><span>Normalized command forms</span><strong id="selected-forms">{{unique_semantic_forms}}</strong></div>
+<div class="metric-card"><span>Research target</span><strong>≥ 99%</strong><small>Research goal only</small></div>
+</div>
+<form method="post" class="panel evaluation-form" id="evaluation-form"><input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+  <div class="evaluation-fields">
+    <label>Dataset<select name="evaluation_source">{% for key,item in sources.items() %}<option value="{{key}}" {{'selected' if source==key else ''}} data-rows="{{item.rows}}" data-commands="{{item.commands}}" data-forms="{{item.forms}}">{{item.title}}</option>{% endfor %}</select></label>
+    <label>System for the main results<select name="backend" aria-describedby="system-help"><option value="minilm" {{'selected' if backend=='minilm' else ''}}>MiniLM hybrid — full project model</option><option value="lexical" {{'selected' if backend=='lexical' else ''}}>Rules only — diagnostic ablation</option></select></label>
+  </div>
+  <p id="system-help" class="notice {{'warning' if backend=='lexical' else 'info'}}">{% if backend=='lexical' %}Rules only is selected. The main scores will exclude MiniLM. Select MiniLM hybrid to evaluate the full project model.{% else %}MiniLM hybrid is selected. The main scores will use MiniLM, the trained intent classifier and domain rules.{% endif %}</p>
+  <div class="evaluation-options">
+    <label class="check evaluation-option"><input type="checkbox" name="ablations" {{'checked' if ablations else ''}}><span>Compare MiniLM and rules on the same data<small>Adds measured comparison rows. The main scores still use the selected system. MiniLM must load for this comparison.</small></span></label>
+    <label class="check evaluation-option"><input type="checkbox" name="paper_reference" {{'checked' if paper_reference else ''}}><span>Include published reference comparison<small>Adds a separate synthetic case table. This option does not change the selected dataset's scores.</small></span></label>
+  </div>
+  <div class="model-readiness" role="status">
+    {% if model_ready %}<span class="status-chip ok">MiniLM ready</span><p>MiniLM and the trained classifier are loaded in this running app.</p>
+    {% else %}<span class="status-chip warn">MiniLM check failed</span><p>Please retry in a moment.</p>{% endif %}
+  </div>
+  <div class="evaluation-actions">
+    <button class="btn primary" type="submit" name="action" value="evaluate" id="evaluate-button">Evaluate {{'rules only' if backend=='lexical' else 'MiniLM hybrid'}}</button>
+    <button class="btn secondary" type="submit" name="action" value="check_model">Check MiniLM installation</button>
+  </div>
+  <p id="evaluation-progress" class="small muted" role="status" aria-live="polite" hidden></p>
+</form>
+{% if metrics %}
+{% set saved_system = metrics.get('system_name', 'MiniLM system' if metrics.minilm_active else 'Rules only (no MiniLM)') %}
+<div class="panel saved-evaluation" id="result"><h3>{{ "Example result" if metrics.example else "Your saved result" }} · {{saved_system}}</h3><p><b>{{metrics.dataset_filename}}</b> · {{metrics.rows_evaluated}} rows · {{ metrics.evaluation_split }} · {{metrics.generated_at_utc}}</p><p class="small">Run {{metrics.run_id}}<br>{{metrics.semantic_backend}}</p><p class="small">{% if metrics.example %}This sample shows the 3,600-row diagnostic run. {% endif %}Choose Evaluate to replace these scores in your workspace. Download your results before the session expires.</p></div>
+{% if not metrics.minilm_active %}<div class="notice warning">The main scores use rules only.{% if metrics.ablations %} MiniLM was used for the comparison below.{% endif %}</div>{% endif %}
+<div class="metric-grid four">
+{% for title,key in [('Accuracy','accuracy'),('Precision (macro)','precision_macro'),('Recall (macro)','recall_macro'),('F1 (macro)','f1_macro'),('FPR (macro)','fpr_macro'),('FNR (macro)','fnr_macro')] %}<div class="metric-card"><span>{{title}}</span><strong>{{metrics[key]|pct}}</strong></div>{% endfor %}
+<div class="metric-card"><span>Errors</span><strong>{{metrics.error_count}} / {{metrics.rows_evaluated}}</strong></div><div class="metric-card"><span>Intent accuracy</span><strong>{{metrics.intent_accuracy|pct}}</strong></div>
+</div>
+<div class="notice info"><b>Metric definitions:</b> Three-class accuracy is the fraction of all correct labels. Macro metrics average the three one-versus-rest class values. N/A means an undefined denominator. All displayed rates are percentages.</div>
+<div class="two-col"><div class="panel"><h3>Three-class confusion matrix</h3><p class="small">Rows show actual labels. Columns show predictions.</p><div class="table-wrap">{{cm.to_html(classes='matrix',border=0)|safe}}</div></div><div class="panel"><h3>Uncertainty</h3><p>Accuracy 95% Wilson interval: <b>{{metrics.accuracy_ci95.low|pct}} to {{metrics.accuracy_ci95.high|pct}}</b></p><p>Command-cluster bootstrap: <b>{{metrics.accuracy_cluster_ci95.low|pct}} to {{metrics.accuracy_cluster_ci95.high|pct}}</b></p><p class="small">{{metrics.ci_note}}</p></div></div>
+<div class="panel"><h3>Error rates with counts</h3><p>0.00% means no errors observed in this sample. It does not prove that future errors are impossible.</p>
+<div class="table-wrap"><table><thead><tr><th>Task and positive class</th><th>TP</th><th>TN</th><th>FP</th><th>FN</th><th>FPR</th><th>FNR</th></tr></thead><tbody>
+{% for key,m in metrics.binary_tasks.items() %}<tr><td><b>{{key.replace('_',' ')|title}}</b><br>Positive: {{m.positive_class}}<br><small>{{m.meaning}}</small></td><td>{{m.tp}}</td><td>{{m.tn}}</td><td>{{m.fp}}</td><td>{{m.fn}}</td><td>{{m.fpr|pct}}<br><small>{{m.fp}} / {{m.fpr_denominator}}<br>95% CI {{m.ci95.fpr.low|pct}} to {{m.ci95.fpr.high|pct}}</small></td><td>{{m.fnr|pct}}<br><small>{{m.fn}} / {{m.fnr_denominator}}<br>95% CI {{m.ci95.fnr.low|pct}} to {{m.ci95.fnr.high|pct}}</small></td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="panel"><h3>Per-class metrics</h3><div class="table-wrap"><table><thead><tr><th>Class</th><th>Support</th><th>Precision</th><th>Recall</th><th>F1</th><th>FPR</th><th>FNR</th></tr></thead><tbody>{% for name,m in metrics.per_class_metrics.items() %}<tr><td>{{name}}</td><td>{{m.support}}</td>{% for key in ['precision','recall','f1','fpr','fnr'] %}<td>{{m[key]|pct}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% if metrics.ablations %}<div class="panel"><h3>Same-data system comparison</h3><p class="small">Each row is measured on the same selected rows. The highlighted row supplies the main scores above. Component ablations show the effect of removing domain constraints or the trained classifier.</p><div class="table-wrap"><table><thead><tr><th>System</th><th>Accuracy</th><th>Precision (macro)</th><th>Recall (macro)</th><th>F1 (macro)</th><th>FPR (macro)</th><th>FNR (macro)</th><th>Errors</th></tr></thead><tbody><tr class="proposed-row"><td><b>{{saved_system}}</b><br><small>Main result</small></td>{% for key in ['accuracy','precision_macro','recall_macro','f1_macro','fpr_macro','fnr_macro'] %}<td>{{metrics[key]|pct}}</td>{% endfor %}<td>{{metrics.error_count}}</td></tr>{% for name,m in metrics.ablations.items() %}<tr><td>{{m.get('system_name', name.replace('_',' '))}}</td>{% for key in ['accuracy','precision_macro','recall_macro','f1_macro','fpr_macro','fnr_macro'] %}<td>{{m[key]|pct}}</td>{% endfor %}<td>{{m.error_count}}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% if metrics.paper_compatible_benchmarks %}<div class="panel"><h3>Published reference comparison</h3><p class="small">Normal is positive. The two studies use different datasets. Paper F1 is derived from its rounded precision and recall.</p><div class="table-wrap"><table><thead><tr><th>Case</th><th>System</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>FPR</th><th>FNR</th></tr></thead><tbody>{% for case,b in metrics.paper_compatible_benchmarks.items() %}{% for name,m in [('Published GloVe reference',b.base_paper),('Measured project system',b.proposed)] %}<tr><td>{{b.name}}</td><td>{{name}}</td>{% for key in ['accuracy','precision','recall','f1','fpr','fnr'] %}<td>{{m[key]|pct}}</td>{% endfor %}</tr>{% endfor %}{% endfor %}</tbody></table></div></div>{% endif %}
+<div class="panel"><h3>Evaluation audit</h3><p>Canonical training overlap: <b>{{metrics.audit.canonical_training_overlap_rows}}</b> rows. Calibration overlap: <b>{{metrics.audit.get('canonical_calibration_overlap_rows', 'Not recorded')}}</b> rows. Exact prototype overlap: <b>{{metrics.exact_prototype_overlap_count}}</b> rows.</p><p>Normalized command forms: <b>{{metrics.unique_semantic_forms}}</b>. Domain overrides: <b>{{metrics.domain_override_rows}}</b> rows.</p><p>{{metrics.audit.independence_note}}</p><p class="small">Dataset SHA256: <code>{{metrics.dataset_sha256}}</code></p></div>
+<div class="notice warning">{% for warning in metrics.warnings %}<p>{{warning}}</p>{% endfor %}</div>
+{% if metrics.hybrid_rules_comparison %}{% set pair=metrics.hybrid_rules_comparison %}<div class="panel"><h3>Hybrid versus Rules-only differences</h3><p>Hybrid only correct: <b>{{ pair.hybrid_only_correct }}</b>. Rules only correct: <b>{{ pair.rules_only_correct }}</b>. Different labels: <b>{{ pair.label_disagreements }}</b> across <b>{{ pair.disagreement_command_forms }}</b> command forms.</p><p class="small">{{ pair.note }} The saved run includes <code>hybrid_rules_disagreements.csv</code>.</p></div>{% endif %}
+<div class="notice info">Accuracy, precision, recall and F1 should increase. FPR and FNR are error rates and should decrease. Standalone component scores are not the complete framework's accuracy.</div>
+<div class="head-actions">
+  <a class="btn secondary" href="{{url_for('report_txt',run=metrics.run_id)}}">Download this report</a>
+  {% for file,title in [('predictions','Predictions'), ('hybrid_rules_disagreements','Disagreements'), ('paper_predictions','Reference cases')] %}
+    {% if file in metrics.files %}<a class="btn secondary" href="{{url_for('predictions',run_id=metrics.run_id,name=file)}}">{{title}} (CSV)</a>{% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+<details class="panel extra-test"><summary>Separate 144-case wording test · archived results</summary>
+<section><h2>New wording test</h2><p>144 synthetic scenarios using 52 command forms. Each form was absent from the earlier collection after text normalization. The reference decisions follow the project policy.</p>
+<div class="table-wrap"><table><thead><tr><th>Method</th><th>Correct</th><th>Accuracy</th><th>False allows</th><th>False rejects</th></tr></thead><tbody><tr><td>MiniLM + rules</td><td>123 / 144</td><td>85.42%</td><td>1</td><td>9</td></tr><tr><td>Rules alone</td><td>117 / 144</td><td>81.25%</td><td>1</td><td>13</td></tr></tbody></table></div>
+<p>A false allow accepts a request that should be refused. A false reject refuses one that should be accepted. Classifying a malicious request as invalid still blocks it, but counts as a classification error.</p></section>
+</details>
+{% endblock %}

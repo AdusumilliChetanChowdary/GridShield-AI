@@ -41,18 +41,20 @@ def build_text_report(counts, metrics=None):
     lines = ['GRIDSHIELD AI EVALUATION REPORT',
              'Generated UTC: '+datetime.now(timezone.utc).isoformat(timespec='seconds')]
     if counts:
-        lines.extend(["", "LOCAL ACTIVITY", f"Commands: {counts['total']}",
+        lines.extend(["", "YOUR TEMPORARY ACTIVITY", f"Commands: {counts['total']}",
                       f"Normal: {counts['normal']}   Invalid: {counts['invalid']}   Malicious: {counts['malicious']}",
                       f"Open alerts: {counts['open_alerts']}"])
     if not metrics or metrics.get('schema_version') != 2:
         return '\n'.join(lines+['', 'No matching saved evaluation is available. Check the report files or run a new evaluation.'])
-    lines += ['', 'Dataset: '+metrics['dataset_filename'], 'Run: '+metrics.get('run_id','unsaved'),
+    lines += ["", "EXAMPLE RUN" if metrics.get("example") else "YOUR SAVED RUN",
+        "Measured UTC: " + metrics["generated_at_utc"], "Split: " + metrics["evaluation_split"],
+        'Dataset: '+metrics['dataset_filename'], 'Run: '+metrics.get('run_id','unsaved'),
         'System: '+metrics.get('system_name', 'MiniLM system' if metrics['minilm_active'] else 'Rules only (no MiniLM)'),
         'Backend: '+metrics['semantic_backend'], 'Rows: '+str(metrics['rows_evaluated']),
         'Dataset SHA256: '+metrics['dataset_sha256'],
         'Scope: synthetic project validation. Publication superiority is not established.',
         '', 'THREE CLASS METRICS', 'Precision, recall, F1, FPR and FNR are unweighted macro averages.']
-    for title, key in [('Accuracy','accuracy'),('Precision','precision_macro'),('Recall','recall_macro'),('F1-Score','f1_macro'),('FPR','fpr_macro'),('FNR','fnr_macro')]:
+    for title, key in [('Accuracy','accuracy'),('Intent','intent_accuracy'),('Precision','precision_macro'),('Recall','recall_macro'),('F1-Score','f1_macro'),('FPR','fpr_macro'),('FNR','fnr_macro')]:
         lines.append(f'{title:12s} {percentage(metrics[key])}')
     ci = metrics['accuracy_ci95']; cluster = metrics['accuracy_cluster_ci95']
     lines += [f'Errors: {metrics["error_count"]}/{metrics["rows_evaluated"]}',
@@ -77,7 +79,10 @@ def build_text_report(counts, metrics=None):
     if metrics.get('ablations'):
         lines += ['', 'SAME DATA ABLATIONS']
         for name,m in metrics['ablations'].items():
-            lines.append(m.get('system_name', name)+': accuracy '+percentage(m['accuracy'])+', macro F1 '+percentage(m['f1_macro'])+', errors '+str(m['error_count']))
+            lines.append(m.get('system_name', name))
+            lines.append(', '.join(k+'='+percentage(m[k]) for k in
+                         ('accuracy', 'precision_macro', 'recall_macro', 'f1_macro', 'fpr_macro', 'fnr_macro')))
+            lines.append('Errors: '+str(m['error_count']))
     if metrics.get('hybrid_rules_comparison'):
         pair = metrics['hybrid_rules_comparison']
         lines += ['', 'PAIRED HYBRID / RULES COMPARISON',
@@ -93,10 +98,13 @@ def build_text_report(counts, metrics=None):
     lines += ['', 'EVALUATION AUDIT',
         f'Unique command strings: {metrics["unique_commands"]}; canonical forms: {metrics["unique_semantic_forms"]}',
         f'Canonical training overlap rows: {audit["canonical_training_overlap_rows"]}',
+        f'Calibration overlap rows: {audit["canonical_calibration_overlap_rows"]}',
+        f'Exact prototype overlap rows: {metrics["exact_prototype_overlap_count"]}',
         f'Domain override rows: {metrics["domain_override_rows"]}',
         f'Test independence certified: {audit["test_independence_certified"]}',
         audit['independence_note'], '', 'INTERPRETATION',
         '0.00% means no errors of that type observed in this finite sample; it does not prove a zero population error rate.',
         'All numbers are derived from predictions. No errors or successes are inserted to meet a target.',
         *metrics['warnings']]
+    lines.extend(["", "CSV FILES (SHA-256)", *(f"{name}.csv  {digest}" for name, digest in metrics["files"].items())])
     return '\n'.join(lines)
