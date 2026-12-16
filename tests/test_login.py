@@ -183,11 +183,21 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(self.get(links[0]).status_code, 409)
 
     def test_project_and_auth_branding(self):
-        for path in ("/", "/login", "/register"):
-            self.assertIn("Smart Grid Threat Detection", self.get(path).text)
-        for path in ("/static/app.css", "/static/preview.css"):
-            with self.get(path) as response:
-                self.assertIn("power-lines.webp", response.text)
+        homepage = self.get("/").text
+        self.assertIn("Smart Grid Threat Detection", homepage)
+        self.assertIn("/static/preview.css", homepage)
+        self.assertNotIn("power-lines.webp", homepage)
+        self.assertNotIn("/static/app.css", homepage)
+        with self.get("/static/preview.css") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn("power-lines.webp", response.text)
+        for path in ("/login", "/register"):
+            form = self.get(path).text
+            self.assertIn("Smart Grid Threat Detection", form)
+            self.assertIn("/static/app.css", form)
+            self.assertIn('class="auth-page"', form)
+        with self.get("/static/app.css") as response:
+            self.assertIn("power-lines.webp", response.text)
         for path in ("/static/power-lines.webp", "/static/gridshield-overview.webp"):
             with self.get(path) as response:
                 self.assertEqual(response.mimetype, "image/webp")
