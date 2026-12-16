@@ -182,6 +182,11 @@ def create_preview():
     def predictions(run_id, name):
         return results.download(run_id, name)
 
+    @app.get("/performance/<run_id>/cases")
+    @core.login_required
+    def cases(run_id):
+        return results.cases(run_id)
+
     @core.login_required
     def project():
         if request.method == "GET":

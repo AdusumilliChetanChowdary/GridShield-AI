@@ -181,3 +181,52 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(self.post("/performance", backend="lexical", evaluation_source="all").status_code, 303)
         self.assertIn("0 / 3600", self.get("/performance").text)
         self.assertEqual(self.get(links[0]).status_code, 409)
+
+    def test_project_and_auth_branding(self):
+        for path in ("/", "/login", "/register"):
+            self.assertIn("Smart Grid Threat Detection", self.get(path).text)
+        for path in ("/static/app.css", "/static/preview.css"):
+            with self.get(path) as response:
+                self.assertIn("power-lines.webp", response.text)
+        for path in ("/static/power-lines.webp", "/static/gridshield-overview.webp"):
+            with self.get(path) as response:
+                self.assertEqual(response.mimetype, "image/webp")
+                self.assertEqual(response.status_code, 200)
+        self.register()
+        project = self.get("/project").text
+        for phrase in ("Base Paper", "doi.org", "Li and colleagues", "98.66%", "97.73%", "GloVe"):
+            self.assertNotIn(phrase.casefold(), project.casefold())
+        for phrase in ("gridshield-overview.webp", "Command review", "Change Password"):
+            self.assertIn(phrase, project)
+
+    def test_preset_and_prediction_review(self):
+        def cases_url():
+            return re.search(r'href="(/performance/[^"/]+/cases)"', self.get("/performance").text)[1]
+        self.register()
+        other = self.app.test_client()
+        self.register(other, email=secrets.token_hex(12) + "@example.com")
+        self.assertIn("3600 matching rows", self.get(cases_url()).text)
+        response = self.post("/performance", action="compare_3600")
+        self.assertEqual(response.location, "/performance#result")
+        page = self.get("/performance").text
+        for text in ("Your saved result", "0 / 3600", "Same-data system comparison",
+                     "Published reference comparison", "Hybrid versus Rules-only differences",
+                     ">235<", ">61<", ">2751<", ">2127<", "100.00%"):
+            self.assertIn(text, page)
+        route = cases_url()
+        self.assertEqual(self.get(route, other).status_code, 409)
+        self.assertEqual(self.get(route, self.app.test_client()).location, "/login")
+        subset = route + "?actual=normal&predicted=normal"
+        first = self.get(subset).text
+        for phrase in ("1200 matching rows", "Rows 1–20 of 1200", "Equipment and intent", ">Next<"):
+            self.assertIn(phrase, first)
+        self.assertIn("Rows 21–40 of 1200", self.get(subset + "&page=2").text)
+        self.assertEqual(self.get(subset + "&page=61").status_code, 404)
+        self.assertEqual(self.get(route + "?actual=unknown").status_code, 400)
+        self.assertIn("0 matching rows", self.get(route + "?errors=1").text)
+        self.assertEqual(self.post("/performance", backend="lexical", evaluation_source="fresh").status_code, 303)
+        page = self.get("/performance").text
+        self.assertIn("11 / 1856", page)
+        self.assertIn('class="error"', page)
+        self.assertIn("11 matching rows", self.get(cases_url() + "?errors=1").text)
+        self.assertEqual(self.get(route).status_code, 409)

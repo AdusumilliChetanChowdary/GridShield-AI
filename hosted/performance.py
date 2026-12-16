@@ -1,10 +1,11 @@
 """One atomic, downloadable result per temporary account workspace."""
+import csv
 import gzip
+import io
 import hashlib
 import json
 import sqlite3
 
-import pandas as pd
 from flask import Response, abort, current_app, flash, redirect, render_template, request, url_for
 
 from src import database
@@ -29,7 +30,7 @@ def save(metrics, files):
             VALUES (1, ?, ?, ?, ?)""", (payload, *(files.get(k) for k in FILES)))
 
 
-def download(run_id, name):
+def verified_file(run_id, name):
     metrics, row = saved()
     if run_id != metrics["run_id"]:
         abort(409, "There is a newer result. Refresh Model Performance to get its downloads.")
@@ -39,8 +40,47 @@ def download(run_id, name):
     data = gzip.decompress(compressed)
     if hashlib.sha256(data).hexdigest() != metrics["files"][name]:
         abort(503, "The file could not be verified. Run the evaluation again.")
+    return metrics, data
+
+
+def download(run_id, name):
+    _, data = verified_file(run_id, name)
     return Response(data, mimetype="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+
+
+def cases(run_id):
+    """Read a page of the same verified rows used for the saved scores."""
+    metrics, data = verified_file(run_id, "predictions")
+    actual = request.args.get("actual", "")
+    predicted = request.args.get("predicted", "")
+    labels = metrics["confusion_matrix_labels"]
+    errors = request.args.get("errors") == "1"
+    if any(value and value not in labels for value in (actual, predicted)):
+        abort(400, "Select one of the three command labels.")
+    page = request.args.get("page", 1, type=int)
+    per_page = 20
+    first = (page - 1) * per_page
+    if page < 1 or first >= metrics["rows_evaluated"]:
+        abort(404)
+    total = 0
+    rows = []
+    for row in csv.DictReader(io.StringIO(data.decode("utf-8"))):
+        if ((actual and row["true_label"] != actual)
+                or (predicted and row["predicted_label"] != predicted)
+                or (errors and row["true_label"] == row["predicted_label"])):
+            continue
+        if first <= total < first + per_page:
+            rows.append(row)
+        total += 1
+    if first and first >= total:
+        abort(404)
+    filters = dict(run_id=run_id, actual=actual, predicted=predicted, errors=int(errors))
+    return render_template("cases.html", metrics=metrics, rows=rows, total=total, labels=labels,
+                           first=first, page=page, filters=filters,
+                           previous=url_for("cases", page=page-1, **filters) if first else None,
+                           following=url_for("cases", page=page+1, **filters)
+                           if first + len(rows) < total else None)
 
 
 def page(detector):
@@ -57,6 +97,11 @@ def page(detector):
         backend = request.form.get("backend", "")
         ablations = "ablations" in request.form
         reference = "paper_reference" in request.form
+        if action == "compare_3600":
+            # Run the same evaluation as the shared example, including both tables.
+            source, backend = "all", "lexical"
+            ablations = reference = True
+            action = "evaluate"
         if (source not in benchmark.SOURCES or backend not in {"minilm", "lexical"}
                 or action not in {"check_model", "evaluate"}):
             abort(400, "Select a listed dataset and system.")
@@ -81,9 +126,7 @@ def page(detector):
             finally:
                 benchmark.RUN_LOCK.release()
     spec = benchmark.SOURCES[source]
-    labels = metrics["confusion_matrix_labels"]
-    cm = pd.DataFrame(metrics["confusion_matrix"], index=labels, columns=labels)
     return render_template("performance.html", sources=benchmark.SOURCES, source=source,
                            backend=backend, ablations=ablations, paper_reference=reference,
                            model_ready=ready, dataset_rows=spec["rows"], unique_commands=spec["commands"],
-                           unique_semantic_forms=spec["forms"], metrics=metrics, cm=cm), status
+                           unique_semantic_forms=spec["forms"], metrics=metrics), status

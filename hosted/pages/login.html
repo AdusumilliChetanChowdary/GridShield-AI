@@ -2,8 +2,9 @@
 {% set title = 'Register' if registering else 'Login' %}
 {% block title %}{{ title }} · GridShield AI{% endblock %}
 {% block content %}
-<a class="auth-brand" href="/" aria-label="GridShield AI home"><img src="/static/favicon.svg" width="42" height="42" alt="">GridShield AI</a>
 <section class="access" aria-labelledby="access-title">
+  <a class="auth-brand" href="/" aria-label="GridShield AI home"><img src="/static/favicon.svg" width="58" height="58" alt=""><span>GridShield <b>AI</b></span></a>
+  <p class="auth-subtitle">Smart Grid Threat Detection</p>
   <h1 id="access-title">{{ title }}</h1>
   <form method="post" action="{{ url_for('register' if registering else 'login') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -30,13 +31,13 @@
     <p id="length">Use a demo-only password of at least {{ min_password }} characters.</p>
     {% endif %}
     {% if error %}<p class="auth-error" role="alert" tabindex="-1" autofocus>{{ error }}</p>{% endif %}
-    <button type="submit">{{ 'Register' if registering else 'Submit' }}</button>
+    <button type="submit">{{ 'Register' if registering else 'Submit' }} <span aria-hidden="true">→</span></button>
   </form>
   {% if registering %}
   <p>Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
   {% else %}
   <p>Don’t have an account? <a href="{{ url_for('register') }}">Create one</a></p>
   {% endif %}
+  <footer class="auth-note">Accounts available until 14 January 2027.<br>Simulation history is temporary.</footer>
 </section>
-<footer class="auth-note">Research demo · Accounts available until 14 January 2027. Simulation history is temporary.</footer>
 {% endblock %}

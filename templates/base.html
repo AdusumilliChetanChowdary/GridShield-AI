@@ -9,7 +9,7 @@
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg', v='shield6') }}" type="image/svg+xml">
   <link rel="alternate icon" href="{{ url_for('static', filename='favicon.ico', v='shield6') }}" type="image/x-icon">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.png', v='shield6') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='app.css', v='accounts2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css', v='blue3') }}">
 </head>
 <body>
 {% if user %}
@@ -24,7 +24,7 @@
       <a href="{{ url_for('simulation') }}" class="{{ 'active' if active_path=='/simulation' else '' }}">Grid Simulation</a>
       <a href="{{ url_for('alerts') }}" class="{{ 'active' if active_path=='/alerts' else '' }}">Security Alerts</a>
       <a href="{{ url_for('logs') }}" class="{{ 'active' if active_path.startswith('/logs') else '' }}">Command Logs</a>
-      <a href="{{ url_for('performance') }}" class="{{ 'active' if active_path=='/performance' else '' }}">Model Performance</a>
+      <a href="{{ url_for('performance') }}" class="{{ 'active' if active_path.startswith('/performance') else '' }}">Model Performance</a>
       <a href="{{ url_for('reports') }}" class="{{ 'active' if active_path=='/reports' else '' }}">Reports</a>
       <a href="{{ url_for('project') }}" class="{{ 'active' if active_path=='/project' else '' }}">Project Information</a>
     </nav>
@@ -33,7 +33,7 @@
     </div>
   </aside>
   <main class="content" id="main-content" tabindex="-1">
-    <header class="topbar"><div><span class="system-dot"></span>Smart Grid · Research preview · Temporary activity</div><span class="topbar-model">MiniLM ready · AC check passed</span></header>
+    <header class="topbar"><div><span class="system-dot"></span>Smart Grid / Active Distribution Network Research Environment</div><span class="topbar-model">MiniLM + Physical-Logic Validation</span></header>
     <section class="page">
 {% else %}
 <main class="auth-page">
@@ -49,7 +49,7 @@
   </main>
 </div>
 {% else %}</main>{% endif %}
-<script src="{{ url_for('static', filename='app.js', v='accounts2') }}"></script>
+<script src="{{ url_for('static', filename='app.js', v='blue3') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

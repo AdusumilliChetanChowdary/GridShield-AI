@@ -151,6 +151,8 @@ if (evaluationForm) {
   const hint = document.getElementById('system-help');
   const submit = document.getElementById('evaluate-button');
   const progress = document.getElementById('evaluation-progress');
+  const elapsed = progress.querySelector('.elapsed');
+  let timer;
   const refreshSelection = () => {
     const rulesOnly = backend.value === 'lexical';
     hint.className = `notice ${rulesOnly ? 'warning' : 'info'}`;
@@ -171,15 +173,30 @@ if (evaluationForm) {
       event.preventDefault();
       return;
     }
+    const action = event.submitter?.value;
+    if (action === 'compare_3600') {
+      source.value = 'all';
+      backend.value = 'lexical';
+      evaluationForm.elements.ablations.checked = true;
+      evaluationForm.elements.paper_reference.checked = true;
+      refreshSelection();
+    }
     evaluationForm.setAttribute('aria-busy', 'true');
     // Keep the submitter enabled so its action is included in the POST.
     evaluationForm.querySelectorAll('button').forEach(button => button.setAttribute('aria-disabled', 'true'));
     progress.hidden = false;
-    progress.textContent = event.submitter?.value === 'check_model'
+    progress.querySelector('[role=status]').textContent = action === 'check_model'
       ? 'Loading MiniLM and checking the trained classifier. Please keep this page open.'
-      : 'Evaluating every selected row and verifying saved predictions. Comparisons take longer. Please keep this page open.';
+      : `Evaluating ${source.selectedOptions[0].dataset.rows} rows and checking predictions. Please keep this page open.`;
+    const start = Date.now();
+    elapsed.textContent = '0s';
+    timer = window.setInterval(() => {
+      elapsed.textContent = Math.floor((Date.now() - start) / 1000) + 's';
+    }, 1000);
   });
+  window.addEventListener('pagehide', () => window.clearInterval(timer));
   window.addEventListener('pageshow', () => {
+    window.clearInterval(timer);
     evaluationForm.removeAttribute('aria-busy');
     evaluationForm.querySelectorAll('button').forEach(button => button.removeAttribute('aria-disabled'));
     progress.hidden = true;

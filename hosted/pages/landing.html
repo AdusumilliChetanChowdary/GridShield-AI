@@ -1,33 +1,49 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GridShield AI · Smart grid research</title>
-<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/preview.css">
-</head><body>
-<header><nav><a class="brand" href="/"><img alt="" src="/static/favicon.svg" width="42" height="42">GridShield AI</a>
-<a class="enter" href="/login">Sign in <span aria-hidden="true">↗</span></a></nav></header>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#031d48">
+  <title>GridShield AI · Smart Grid Threat Detection</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/preview.css?v=blue3">
+</head>
+<body>
 <main>
-<section class="intro">
-<div class="copy"><div class="eyebrow"><i></i>Smart grid research</div>
-<h1>Check a command<br>before the grid<br><em>changes state.</em></h1>
-<p>GridShield AI reads a request with MiniLM, checks the equipment state and simulates the effect on a distribution feeder.</p>
-<a href="/login" class="primary">Sign in to simulator <span aria-hidden="true">→</span></a>
-<div class="hint">New here? <a href="/register">Create an account</a> for your own simulation.</div></div>
-<article aria-labelledby="sample"><div class="cap"><strong id="sample">Battery charging</strong><span>Example</span></div>
-<div class="quote">“Charge the battery”</div>
-<div class="row"><strong>50% charged</strong><span class="allow">Normal</span></div>
-<div class="track"><div style="width:50%"></div></div>
-<p>With the battery idle and the feeder healthy, charging can proceed to simulation.</p>
-<div class="divider"></div>
-<div class="row"><strong>95% charged</strong><span class="block">Blocked</span></div>
-<div class="track stop"><div style="width:95%"></div></div>
-<p>The battery has reached its configured upper limit. The system blocks the same request.</p>
-</article></section>
-<section class="method" aria-label="Method">
-<div><small>01</small><h2>Read the request</h2><p>Identify one of eight supported equipment actions or flag unclear wording.</p></div>
-<div><small>02</small><h2>Check the conditions</h2><p>Compare the action with battery limits, switch positions and fault indications.</p></div>
-<div><small>03</small><h2>Simulate the step</h2><p>Calculate voltage, load and stored energy before committing a simulated change.</p></div>
-</section></main>
-<footer><span>GridShield AI</span><span>Academic prototype · Synthetic scenarios only · No live grid connection</span></footer>
-</body></html>
+  <header class="skyline">
+    <div class="wrap">
+      <div class="intro">
+        <img src="/static/favicon.svg" width="116" height="116" alt="">
+        <h1>GridShield <span>AI</span></h1>
+        <h2>Smart Grid Threat Detection</h2>
+        <p>Check a control command against the current grid state. Use MiniLM to interpret the request and simulate its effect on a distribution feeder.</p>
+        <div class="actions">
+          <a class="primary" href="/login">Sign in to simulator <span aria-hidden="true">→</span></a>
+          <a class="secondary" href="/register">Create an account</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <section class="wrap workflow" aria-label="How GridShield checks a command">
+    <div class="method">
+      <h2>How GridShield checks a command</h2>
+      <ol>
+        <li><h3>Read the request</h3><p>Identify one of eight supported equipment actions or flag unclear wording.</p></li>
+        <li><h3>Check the conditions</h3><p>Compare the request with battery limits, switch positions and fault indications.</p></li>
+        <li><h3>Simulate the step</h3><p>Calculate voltage, load and stored energy before saving a simulated change.</p></li>
+      </ol>
+    </div>
+    <article aria-labelledby="sample">
+      <div class="cap"><h2 id="sample">“Charge the battery”</h2><span>Example</span></div>
+      <div class="row"><strong>50% charged</strong><span class="allow">Normal</span></div>
+      <div class="track"></div>
+      <p>With the battery idle and the feeder healthy, charging can proceed to simulation.</p>
+      <div class="row"><strong>95% charged</strong><span class="block">Blocked</span></div>
+      <div class="track stop"></div>
+      <p>The battery has reached its upper limit. The system blocks the same request.</p>
+    </article>
+  </section>
+</main>
+<footer class="wrap">GridShield AI · Academic prototype · Synthetic scenarios only · No live grid connection</footer>
+</body>
+</html>
