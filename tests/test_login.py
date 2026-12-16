@@ -184,7 +184,10 @@ class PreviewTests(unittest.TestCase):
 
     def test_project_and_auth_branding(self):
         homepage = self.get("/").text
-        self.assertIn("Smart Grid Threat Detection", homepage)
+        self.assertIn("Check a command", homepage)
+        self.assertIn("Battery charging", homepage)
+        self.assertIn('href="/register"', homepage)
+        self.assertIn('href="/login"', homepage)
         self.assertIn("/static/preview.css", homepage)
         self.assertNotIn("power-lines.webp", homepage)
         self.assertNotIn("/static/app.css", homepage)
