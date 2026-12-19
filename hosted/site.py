@@ -62,10 +62,10 @@ def create_preview(*, local_port=None, account_directory=None):
         account_directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         store = str(account_directory)
     if os.getenv("RENDER") == "true" and not url:
-        raise RuntimeError("Link the GridShield account database before starting Render.")
+        raise RuntimeError("Set GRIDSHIELD_DATABASE_URL in Render before starting the service.")
     accounts = Accounts(store, url or None)
     if url:
-        print("PostgreSQL account store ready.", flush=True)
+        print("PostgreSQL accounts configured. Connections open on demand.", flush=True)
     attempts = Attempts()
     core._detector=load_compact()
     if core._detector.evaluate("Start charging the battery",GridState()).intent!="start_charge":
@@ -125,7 +125,11 @@ def create_preview(*, local_port=None, account_directory=None):
 
     @app.errorhandler(AccountStoreError)
     def account_storage_error(error):
-        return "Account storage is temporarily unavailable. Please try again later.", 503
+        message = "Account storage is temporarily unavailable. Please try again in a minute."
+        if request.endpoint in {"login", "register"}:
+            page, status = login_page(message, 503)
+            return page, status, {"Retry-After": "60"}
+        return message, 503, {"Retry-After": "60"}
 
     @app.errorhandler(sqlite3.OperationalError)
     def storage_error(error):

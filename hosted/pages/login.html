@@ -38,6 +38,12 @@
   {% else %}
   <p>Don’t have an account? <a href="{{ url_for('register') }}">Create one</a></p>
   {% endif %}
-  <footer class="auth-note">{% if config.DISPOSABLE_ACCOUNTS %}Demo accounts expire when this server stops.{% elif config.LOCAL_MODE %}Accounts are stored on this computer.{% else %}Accounts available until 14 January 2027.{% endif %}<br>Simulation history is temporary.</footer>
+  <footer class="auth-note">
+    {% if config.DISPOSABLE_ACCOUNTS %}Demo accounts expire when this server stops.
+    {% elif config.LOCAL_MODE %}Accounts are stored on this computer.
+    {% elif registering %}Use a display name and a demo-only password.
+    {% else %}If you used the previous demo, please register again.
+    {% endif %}<br>Simulation history is temporary.
+  </footer>
 </section>
 {% endblock %}

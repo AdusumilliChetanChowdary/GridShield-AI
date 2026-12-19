@@ -82,7 +82,9 @@ python scripts/check_model.py
 
 The public demo runs the [render-preview branch](https://github.com/AdusumilliChetanChowdary/GridShield-AI/tree/render-preview) with [Render settings](render.yaml). The default branch includes the local launchers and additional offline tools. Publishing to `main` leaves the running Render service unchanged. The hosted service uses `python -m hosted.site` and checks `/healthz`. Keep its database connection in Render.
 
-The current free hosted account database is scheduled to expire on **14 January 2027**. Local installations operate independently of that database.
+The preview uses a fresh [Neon Free](https://neon.com/pricing) PostgreSQL database. Visitors with an account on the old Render database need to register once more. No previous account records are imported. Local accounts remain separate.
+
+For hosting, prepare a dedicated database with [accounts.sql](hosted/accounts.sql) as database owner. Use a separate application role for reading accounts, registering users and changing passwords. Set `GRIDSHIELD_DATABASE_URL` privately in Render to the direct Neon connection URL. The web service verifies the TLS certificate and hostname. Opening the homepage or checking service health does not open a database connection. [Render Free](https://render.com/docs/free) may sleep when idle. Both providers have usage limits and availability can change.
 
 The public release contains the trained model, runnable application, setup scripts and approved benchmarks. Training records, academic documents, reviewer materials and user data stay private.
 

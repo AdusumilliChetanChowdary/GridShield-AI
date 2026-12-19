@@ -46,6 +46,53 @@ class PreviewTests(unittest.TestCase):
         args = dict(email=self.email, password=self.password)
         return self.post("/login", client, **dict(args, **overrides))
 
+    def test_public_pages_do_not_open_account_connections(self):
+        with patch("hosted.accounts.Accounts.transaction", side_effect=AssertionError):
+            for path in ("/", "/healthz", "/login", "/register"):
+                self.assertEqual(self.get(path).status_code, 200)
+        self.assertIn("please register again", self.get("/login").text)
+        self.assertNotIn("14 January 2027", self.get("/register").text)
+
+    def test_outage_preserves_the_form_and_never_echoes_the_password(self):
+        from hosted.accounts import AccountStoreError
+
+        with patch("hosted.accounts.Accounts.transaction", side_effect=AccountStoreError):
+            for send in (self.register, self.login):
+                response = send()
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.headers["Retry-After"], "60")
+                self.assertIn("temporarily unavailable", response.text)
+                self.assertNotIn(self.password, response.text)
+                self.assertIn('name="csrf_token"', response.text)
+        self.assertEqual(self.register().location, "/dashboard")
+
+    def test_postgres_starts_on_demand_and_retries_without_local_fallback(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        import psycopg
+        from hosted.accounts import Accounts, AccountStoreError
+
+        with TemporaryDirectory() as folder, patch("hosted.accounts.psycopg.connect") as connect:
+            accounts = Accounts(folder, "postgresql://host.invalid/example")
+            connect.assert_not_called()
+            db = connect.return_value.__enter__.return_value
+            db.execute.side_effect = psycopg.OperationalError("internal diagnostic")
+            with self.assertRaises(AccountStoreError) as failure:
+                accounts.current({"account_id": "test", "version": 1})
+            self.assertNotIn("internal diagnostic", str(failure.exception))
+            self.assertFalse((Path(folder) / "accounts.sqlite").exists())
+            db.execute.side_effect = None
+            db.execute.return_value.fetchone.return_value = (1,)
+            for _ in range(2):
+                self.assertTrue(accounts.current({"account_id": "test", "version": 1}))
+            args = connect.call_args.kwargs
+            self.assertEqual(args["sslmode"], "verify-full")
+            self.assertTrue(Path(args["sslrootcert"]).is_file())
+            self.assertEqual(args["channel_binding"], "require")
+            statements = [call.args[0] for call in db.execute.call_args_list]
+            self.assertFalse(any("CREATE" in statement for statement in statements))
+            self.assertIn("WHERE account_id=%s AND version=%s", statements[-1])
+
     def test_registration_required(self):
         for path in ("/dashboard", "/grid", "/project", "/reports", "/report.txt", "/simulation",
                      "/api/simulation-state", "/performance", "/logs.csv", "/api/grid-state",
