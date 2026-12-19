@@ -9,6 +9,7 @@ from threading import Lock
 from time import monotonic
 import unicodedata
 
+import certifi
 import psycopg
 from email_validator import EmailNotValidError, validate_email
 
@@ -62,21 +63,26 @@ class Accounts:
         self.url = url
         self.path = Path(directory) / "accounts.sqlite"
         self.dummy = hash_password(secrets.token_urlsafe())
-        with self.transaction() as execute:
-            execute("""CREATE TABLE IF NOT EXISTS gridshield_accounts (
-                account_id TEXT PRIMARY KEY, email_key TEXT NOT NULL UNIQUE,
-                display_name TEXT NOT NULL, password_hash TEXT NOT NULL,
-                version INTEGER NOT NULL DEFAULT 1,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )""")
+        # Only the local SQLite database is created by the application.
+        # The hosted role has no schema or table creation permissions.
+        if not url:
+            with self.transaction() as execute:
+                execute("""CREATE TABLE IF NOT EXISTS gridshield_accounts (
+                    account_id TEXT PRIMARY KEY, email_key TEXT NOT NULL UNIQUE,
+                    display_name TEXT NOT NULL, password_hash TEXT NOT NULL,
+                    version INTEGER NOT NULL DEFAULT 1,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )""")
 
     @contextmanager
     def transaction(self):
         if self.url:
-            # Only constant, parameterized statements from this module are used.
             try:
-                with psycopg.connect(self.url, connect_timeout=5,
-                                     options="-c statement_timeout=8000") as db:
+                with psycopg.connect(
+                    self.url, connect_timeout=12, sslmode="verify-full",
+                    sslrootcert=certifi.where(), channel_binding="require",
+                ) as db:
+                    db.execute("SET LOCAL statement_timeout = '8s'")
                     yield lambda sql, args=(): db.execute(sql.replace("?", "%s"), args)
             except psycopg.Error:
                 raise AccountStoreError("Account storage is unavailable.") from None

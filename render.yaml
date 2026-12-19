@@ -13,9 +13,8 @@ services:
     healthCheckPath: /healthz
     envVars:
       - key: GRIDSHIELD_DATABASE_URL
-        fromDatabase:
-          name: gridshield-accounts
-          property: connectionString
+        # Supply the direct Neon Postgres URL in Render's secret settings.
+        sync: false
       - key: PYTHON_VERSION
         value: "3.12.12"
       - key: OPENBLAS_NUM_THREADS

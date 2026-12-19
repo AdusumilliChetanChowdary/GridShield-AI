@@ -9,7 +9,7 @@ GridShield checks a simulated smart-grid command against its equipment state. Th
 3. Use **Change password** in the sidebar to update only your account. This signs that account out on its other devices. There is no guest or shared administrator login.
 4. Download results before leaving. Simulation settings are per browser session. Each account has its own temporary activity database with logs, alerts, simulation history and the latest evaluation. Signing out revokes that session. After 20 minutes of inactivity the workspace expires. Use the same account to sign back in after the service restarts.
 
-**Account lifetime.** The free Render PostgreSQL database expires on 14 January 2027. After that, existing accounts will be inaccessible unless the database is extended or migrated before expiration. Sleep and restarts clear sessions and activity. Registrations and password changes stay in PostgreSQL. This single-process preview keeps up to 64 active workspaces with approximately 4 MiB each. It uses salted PBKDF2 password hashes, normalized email lookup digests and per-session tickets. A digest is not a guarantee of anonymity. Do not use real operational data or reuse an important password.
+**Accounts.** The hosted demo uses a fresh [Neon Free](https://neon.com/pricing) database. If you registered on the old Render database, register again once. No previous account records are imported. Sleep and restarts clear sessions and activity. Registrations and password changes stay in PostgreSQL. This single-process preview keeps up to 64 active workspaces with approximately 4 MiB each. It uses salted PBKDF2 password hashes, normalized email lookup digests and per-session tickets. A digest is not a guarantee of anonymity. Do not use real operational data or reuse an important password.
 
 ## Evaluate the detector
 
@@ -23,7 +23,11 @@ These datasets were inspected during development. On the 1,856-row regression be
 
 ## Start on Render
 
-Use one free Python web service in Singapore with the `render-preview` branch and [render.yaml](render.yaml). Render supplies PORT, RENDER and RENDER_EXTERNAL_HOSTNAME. Use the service’s HTTPS address. The previous operator key and authenticator settings are ignored. The Blueprint links the existing free PostgreSQL instance named `gridshield-accounts` via `GRIDSHIELD_DATABASE_URL`. Keep the web service and database in the same region. Treat the connection string as a secret. A missing database must never silently create a separate set of registrations.
+Use one free Python web service in Singapore with the `render-preview` branch and [render.yaml](render.yaml). Render supplies PORT, RENDER and RENDER_EXTERNAL_HOSTNAME. Use the service’s HTTPS address. The previous operator key and authenticator settings are ignored. Create the table once as database owner with [accounts.sql](hosted/accounts.sql). Give the application role read access to this table, insert access to the account ID, email key, display name and password hash, and update access to only the password hash and version. In Render, set `GRIDSHIELD_DATABASE_URL` to the direct PostgreSQL connection URL for a dedicated Neon database near the web service. Keep the value out of Git. The Blueprint leaves this setting under manual control. The service requires it on Render and verifies the database TLS certificate and hostname.
+
+Public visits and health checks do not require a database connection. If PostgreSQL is unavailable, account actions return HTTP 503 and can be retried. They never fall back to a separate temporary account store.
+
+[Render Free](https://render.com/docs/free) can sleep during inactivity. Both providers have usage limits. The plans do not guarantee uninterrupted availability or permanent free hosting.
 
 ```sh
 python restore_weights.py && python -m pip install --only-binary=:all: -r requirements.txt && python -m pip check
