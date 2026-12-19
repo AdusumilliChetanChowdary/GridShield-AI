@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% block title %}Project Information · GridShield AI{% endblock %}{% block content %}
+<div class="page-head"><div><h1>Project Information</h1><p>How GridShield evaluates a command and what the experiments measured.</p></div></div>
+<div class="panel prose">
+  <h2 class="project-title">An Intelligent Framework for Malicious Control Command Detection in Smart Grids Using MiniLM</h2>
+  <figure class="project-visual">
+    <a href="/static/gridshield-overview.webp" target="_blank" rel="noopener" aria-label="Open the full-size project diagram in a new tab">
+      <img src="/static/gridshield-overview.webp" width="1825" height="862" alt="GridShield combines the command and equipment readings with MiniLM intent matching and policy checks to classify the request as normal, invalid or malicious.">
+    </a>
+    <figcaption>Grid inputs, command analysis and possible decisions. Select the diagram to see it at full size.</figcaption>
+  </figure>
+  <h3>How the detector works</h3>
+  <p>A request to charge a battery can be reasonable at 50% charge and unsafe at 95%. The application first checks that the text requests a single supported operation. Language rules recognise explicit actions. The fine-tuned MiniLM model helps interpret other eligible wording.</p>
+  <p>The equipment policy uses the current battery charge, storage mode, solar generation, demand, transformer status, switch and breaker positions, faults and protection signals.</p>
+  <p><span class="badge normal">Normal</span> The request passes the equipment rules and can proceed to simulation.</p>
+  <p><span class="badge invalid">Invalid</span> The request is unclear, duplicates the current state or asks for an unavailable action.</p>
+  <p><span class="badge malicious">Malicious</span> The requested operation violates an equipment rule. The app blocks it and records an alert. The label does not establish the operator’s motive.</p>
+  <p>The simulator runs an additional check before committing a change. For example, a five-minute charge starting at 94.9% would reach 95.89% under the default settings. The simulator refuses that step because the limit is 95%.</p>
+  <p><a href="/detection">Try a sample command</a> or <a href="/performance">evaluate the detector</a> on a synthetic dataset.</p>
+  <h3>What the experiment measured</h3>
+  <p>The project set a target of 99% accuracy. The hybrid matched all 1,856 reference labels on the synthetic development set. Rules alone matched 1,845. The data cover 264 command forms, each paired with one or more equipment states.</p>
+  <p>These scenarios were inspected during development. Independent expert review is still pending.</p>
+  <div class="notice warning">Use fictional data only. This simulator has no live grid connection. Profiles allow up to 12 steps. Download results before 20 minutes of inactivity or a service restart.</div>
+</div>
+<div class="panel"><h3>Command review</h3><div class="architecture"><span>Command and equipment state</span><i aria-hidden="true">↓</i><span>Request checks, language rules and MiniLM</span><i aria-hidden="true">↓</i><span>Equipment policy and decision log</span><i aria-hidden="true">↓</i><span>Only normal requests continue to AC power flow and battery checks</span><i aria-hidden="true">↓</i><span>Save the complete step or retain the previous state</span></div></div>
+<section class="panel password-panel" id="password">
+  <h3>Change Password</h3>
+  <p class="muted small">This changes only your password and signs you out on other devices.</p>
+  <form method="post" action="{{ url_for('project', _anchor='password') }}" novalidate data-validate="password" class="form-grid three">
+    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+    <label>Current password
+      <input type="password" name="old_password" autocomplete="current-password" maxlength="{{ max_password }}" required>
+    </label>
+    <label>New password (at least {{ min_password }} characters)
+      <input type="password" name="new_password" autocomplete="new-password" minlength="{{ min_password }}" maxlength="{{ max_password }}" required>
+    </label>
+    <label>Confirm new password
+      <input type="password" name="confirm_password" autocomplete="new-password" maxlength="{{ max_password }}" required>
+    </label>
+    <div class="client-error" role="alert" {% if password_error %}tabindex="-1" autofocus{% endif %}>{{ password_error or "" }}</div>
+    <div><button class="btn primary" type="submit">Update password</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#183b72">
+  <meta name="description" content="MiniLM-based malicious control command detection for Smart Grid and Active Distribution Network research.">
+  <title>{% block title %}Smart Grid Security{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg', v='shield6') }}" type="image/svg+xml">
+  <link rel="alternate icon" href="{{ url_for('static', filename='favicon.ico', v='shield6') }}" type="image/x-icon">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.png', v='shield6') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css', v='blue3') }}">
+</head>
+<body>
+{% if user %}
+<a href="#main-content" class="skip-link">Skip to content</a>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-icon"><img src="{{ url_for('static', filename='favicon.svg', v='shield6') }}" alt=""></div><div><strong>GridShield AI</strong><span>MiniLM Smart Grid Security</span>{% if config.GRIDSHIELD_PROFILE %}<span class="profile-tag">Profile · {{ config.GRIDSHIELD_PROFILE }}</span>{% endif %}</div></div>
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if active_path=='/dashboard' else '' }}">Dashboard</a>
+      <a href="{{ url_for('detection') }}" class="{{ 'active' if active_path=='/detection' else '' }}">Command Detection</a>
+      <a href="{{ url_for('grid') }}" class="{{ 'active' if active_path=='/grid' else '' }}">Grid Monitoring</a>
+      <a href="{{ url_for('simulation') }}" class="{{ 'active' if active_path=='/simulation' else '' }}">Grid Simulation</a>
+      <a href="{{ url_for('alerts') }}" class="{{ 'active' if active_path=='/alerts' else '' }}">Security Alerts</a>
+      <a href="{{ url_for('logs') }}" class="{{ 'active' if active_path.startswith('/logs') else '' }}">Command Logs</a>
+      <a href="{{ url_for('performance') }}" class="{{ 'active' if active_path.startswith('/performance') else '' }}">Model Performance</a>
+      <a href="{{ url_for('reports') }}" class="{{ 'active' if active_path=='/reports' else '' }}">Reports</a>
+      <a href="{{ url_for('project') }}" class="{{ 'active' if active_path=='/project' else '' }}">Project Information</a>
+    </nav>
+    <div class="sidebar-bottom"><div class="user-line"><span class="avatar">{{ user.username[0]|upper }}</span><div><b>{{ user.username }}</b><small><a class="password-link" href="{{ url_for('project', _anchor='password') }}">Change password</a></small></div></div>
+      <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn ghost full">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="content" id="main-content" tabindex="-1">
+    <header class="topbar"><div><span class="system-dot"></span>Smart Grid / Active Distribution Network Research Environment</div><span class="topbar-model">MiniLM + Physical-Logic Validation</span></header>
+    <section class="page">
+{% else %}
+<main class="auth-page">
+{% endif %}
+{% if user %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<div class="flash-stack">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+{% endif %}
+{% block content %}{% endblock %}
+{% if user %}
+    </section>
+  </main>
+</div>
+{% else %}</main>{% endif %}
+<script src="{{ url_for('static', filename='app.js', v='blue3') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

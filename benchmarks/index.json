@@ -1,0 +1,137 @@
+{
+  "fresh": {
+    "filename": "revision2_final_commands.csv",
+    "split": null,
+    "title": "1856-case synthetic regression — development-exposed",
+    "rows": 1856,
+    "commands": 264,
+    "forms": 264,
+    "sha256": "6c4f6792f31969244cb38658caab39b32d984044f6aac11871e41e2eb8f1b585",
+    "audit": {
+      "canonical_training_overlap_rows": 0,
+      "canonical_calibration_overlap_rows": 0,
+      "exact_prototype_overlap_count": 0,
+      "training_rows_present": false
+    }
+  },
+  "previous_final": {
+    "filename": "fresh_final_commands.csv",
+    "split": null,
+    "title": "Previous 1296-case test — development-exposed",
+    "rows": 1296,
+    "commands": 336,
+    "forms": 336,
+    "sha256": "1680d0d443cf1b3c92054fa6c31b30e9c411defa29f638e10c2bca23066a5167",
+    "audit": {
+      "canonical_training_overlap_rows": 0,
+      "canonical_calibration_overlap_rows": 0,
+      "exact_prototype_overlap_count": 0,
+      "training_rows_present": false
+    }
+  },
+  "final": {
+    "filename": "final_frozen_test_commands.csv",
+    "split": null,
+    "title": "Legacy M — development-exposed regression",
+    "rows": 1200,
+    "commands": 1141,
+    "forms": 80,
+    "sha256": "89907b65dc64108e4657ebe4a19484b21306ed43f2d0fddefa726d6ebfda6a9a",
+    "audit": {
+      "canonical_training_overlap_rows": 0,
+      "canonical_calibration_overlap_rows": 0,
+      "exact_prototype_overlap_count": 0,
+      "training_rows_present": false
+    }
+  },
+  "challenge": {
+    "filename": "unseen_challenge_commands.csv",
+    "split": null,
+    "title": "Legacy C — development-exposed challenge",
+    "rows": 1200,
+    "commands": 1159,
+    "forms": 250,
+    "sha256": "9f598fff6575eed8c443dbcfa0148f0b50d839193ae3ce9615ca22b4ae0ddbf1",
+    "audit": {
+      "canonical_training_overlap_rows": 0,
+      "canonical_calibration_overlap_rows": 0,
+      "exact_prototype_overlap_count": 0,
+      "training_rows_present": false
+    }
+  },
+  "error_analysis": {
+    "filename": "final_holdout_commands.csv",
+    "split": null,
+    "title": "Previously inspected development holdout",
+    "rows": 1200,
+    "commands": 1151,
+    "forms": 46,
+    "sha256": "ea4c1caf7c55c215dd0311cdb1f950ff3261a345b17e78361c8568acf33e21f5",
+    "audit": {
+      "canonical_training_overlap_rows": 0,
+      "canonical_calibration_overlap_rows": 0,
+      "exact_prototype_overlap_count": 0,
+      "training_rows_present": false
+    }
+  },
+  "holdout": {
+    "filename": "smart_grid_commands.csv",
+    "split": "holdout",
+    "title": "Legacy O — development-exposed regression",
+    "rows": 900,
+    "commands": 34,
+    "forms": 34,
+    "sha256": "f19d085eb3034b89327b5362425fb3d76200573f459c6922d8b4e9ffc5dfa890",
+    "audit": {
+      "canonical_training_overlap_rows": 51,
+      "canonical_calibration_overlap_rows": 0,
+      "exact_prototype_overlap_count": 22,
+      "training_rows_present": false
+    }
+  },
+  "development": {
+    "filename": "smart_grid_commands.csv",
+    "split": "development",
+    "title": "Development data — diagnostic only",
+    "rows": 2700,
+    "commands": 28,
+    "forms": 28,
+    "sha256": "f19d085eb3034b89327b5362425fb3d76200573f459c6922d8b4e9ffc5dfa890",
+    "audit": {
+      "canonical_training_overlap_rows": 2700,
+      "canonical_calibration_overlap_rows": 0,
+      "exact_prototype_overlap_count": 2105,
+      "training_rows_present": true
+    }
+  },
+  "all": {
+    "filename": "smart_grid_commands.csv",
+    "split": null,
+    "title": "Development plus holdout — diagnostic only",
+    "rows": 3600,
+    "commands": 62,
+    "forms": 62,
+    "sha256": "f19d085eb3034b89327b5362425fb3d76200573f459c6922d8b4e9ffc5dfa890",
+    "audit": {
+      "canonical_training_overlap_rows": 2751,
+      "canonical_calibration_overlap_rows": 0,
+      "exact_prototype_overlap_count": 2127,
+      "training_rows_present": true
+    }
+  },
+  "paper": {
+    "filename": "paper_aligned_benchmark.csv",
+    "split": null,
+    "title": "Synthetic reference cases",
+    "rows": 3880,
+    "commands": 34,
+    "forms": 34,
+    "sha256": "b12dc01a7f922d8cb91d1cbba42a40f377d5dda26da38d649d74bb8705855868",
+    "audit": {
+      "canonical_training_overlap_rows": 141,
+      "canonical_calibration_overlap_rows": 203,
+      "exact_prototype_overlap_count": 141,
+      "training_rows_present": false
+    }
+  }
+}

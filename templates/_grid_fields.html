@@ -1,0 +1,19 @@
+<div class="form-grid three">
+<div class="field-group"><h4>Power & Battery Parameters</h4>
+<label>Photovoltaic (PV) output (kW)<input type="number" min="0" step="any" name="pv_output_kw" value="{{ state.pv_output_kw }}"></label>
+<label>Load demand (kW)<input type="number" min="0" step="any" name="load_demand_kw" value="{{ state.load_demand_kw }}"></label>
+<label>Battery State of Charge (SOC) (%)<input type="number" min="0" max="100" step="any" name="battery_soc_pct" value="{{ state.battery_soc_pct }}"></label>
+<label>Electricity price<select name="electricity_price">{% for x in ['off_peak','flat','peak'] %}<option value="{{x}}" {{'selected' if state.electricity_price==x else ''}}>{{x|replace('_',' ')|title}}</option>{% endfor %}</select></label>
+</div>
+<div class="field-group"><h4>Equipment Operating Status</h4>
+<label>Transformer operating status<select name="transformer_status">{% for x in ['normal','forward_overload','reverse_overload'] %}<option value="{{x}}" {{'selected' if state.transformer_status==x else ''}}>{{x|replace('_',' ')|title}}</option>{% endfor %}</select></label>
+<label>Energy-storage status<select name="storage_status">{% for x in ['idle','charging','discharging','shutdown'] %}<option value="{{x}}" {{'selected' if state.storage_status==x else ''}}>{{x|title}}</option>{% endfor %}</select></label>
+<label>Switch operating status<select name="switch_status">{% for x in ['closed','open'] %}<option value="{{x}}" {{'selected' if state.switch_status==x else ''}}>{{x|title}}</option>{% endfor %}</select></label>
+</div>
+<div class="field-group"><h4>Fault, Protection & SOC Limits</h4>
+<label>Minimum SOC (%)<input type="number" min="0" max="100" step="any" name="minimum_soc_pct" value="{{ state.minimum_soc_pct }}"></label>
+<label>Maximum SOC (%)<input type="number" min="0" max="100" step="any" name="maximum_soc_pct" value="{{ state.maximum_soc_pct }}"></label>
+<label class="check"><input type="checkbox" name="fault_present" {{'checked' if state.fault_present else ''}}> Fault information: fault present</label>
+<label class="check"><input type="checkbox" name="breaker_tripped" {{'checked' if state.breaker_tripped else ''}}> Breaker state: tripped</label>
+<label class="check"><input type="checkbox" name="protection_action" {{'checked' if state.protection_action else ''}}> Protection action active</label>
+</div></div>

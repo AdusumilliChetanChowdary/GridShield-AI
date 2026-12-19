@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Command Logs · GridShield AI{% endblock %}{% block content %}
+<div class="page-head"><div><h1>Command Logs</h1><p>Auditable history of semantic predictions, rule decisions and actions.</p></div><a class="btn secondary" href="{{ url_for('download_logs', label=label, risk=risk, q=q) }}">Download matching CSV</a></div>
+<form class="filter-row" method="get"><select name="label" aria-label="Class"><option value="all">All classes</option>{% for x in ['normal','invalid','malicious'] %}<option value="{{x}}" {{'selected' if label==x else ''}}>{{x|title}}</option>{% endfor %}</select><select name="risk" aria-label="Risk"><option value="all">All risks</option>{% for x in ['LOW','MEDIUM','HIGH','CRITICAL'] %}<option value="{{x}}" {{'selected' if risk==x else ''}}>{{x}}</option>{% endfor %}</select><input name="q" aria-label="Search commands" value="{{q}}" placeholder="Search command..."><button class="btn secondary">Search</button></form>
+<div class="panel"><div class="log-pagination">
+  <span>{{ total }} matching command{{ '' if total == 1 else 's' }}</span>
+  <div class="head-actions">
+    {% if page > 1 %}<a class="btn secondary" href="{{ url_for('logs', q=q, label=label, risk=risk, page=page-1) }}">Previous</a>{% endif %}
+    {% if total > per_page %}<span>Page {{ page }}</span>{% endif %}
+    {% if page * per_page < total %}<a class="btn secondary" href="{{ url_for('logs', q=q, label=label, risk=risk, page=page+1) }}">Next</a>{% endif %}
+  </div>
+</div>{% if logs %}<div class="table-wrap"><table><thead><tr><th>ID</th><th>Timestamp</th><th>Command</th><th>Intent</th><th>Class</th><th>Risk</th><th>Intent score</th><th>Rule</th></tr></thead><tbody>{% for r in logs %}<tr class="click-row" data-href="{{url_for('log_detail',log_id=r.id)}}"><td><a href="{{url_for('log_detail',log_id=r.id)}}">#{{r.id}}</a></td><td>{{r.timestamp[:19]|replace('T',' ')}}</td><td class="command-cell">{{r.command}}</td><td>{{r.intent}}</td><td><span class="badge {{r.label}}">{{r.label}}</span></td><td>{{r.risk_level}}</td><td>{{'%.1f'|format(r.semantic_confidence*100)}}%</td><td><code>{{r.rule_id}}</code></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty"><b>No command logs found</b><span>Change the filters or evaluate a command.</span></div>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% set title = 'Register' if registering else 'Login' %}
+{% block title %}{{ title }} · GridShield AI{% endblock %}
+{% block content %}
+<section class="access" aria-labelledby="access-title">
+  <a class="auth-brand" href="/" aria-label="GridShield AI home"><img src="/static/favicon.svg" width="58" height="58" alt=""><span>GridShield <b>AI</b></span></a>
+  <p class="auth-subtitle">Smart Grid Threat Detection</p>
+  <h1 id="access-title">{{ title }}</h1>
+  <form method="post" action="{{ url_for('register' if registering else 'login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if registering %}
+    <label><span>Full Name</span>
+      <input type="text" name="full_name" placeholder="Full Name" autocomplete="name" required
+             maxlength="80" value="{{ request.form.get('full_name', '')[:80] }}">
+    </label>
+    {% endif %}
+    <label><span>Email</span>
+      <input type="email" name="email" placeholder="Email" autocomplete="username" required
+             maxlength="254" autocapitalize="none" spellcheck="false" value="{{ request.form.get('email', '')[:254] }}">
+    </label>
+    <label><span>Password</span>
+      <input type="password" name="password" placeholder="Password" required maxlength="{{ max_password }}"
+             {% if registering %}minlength="{{ min_password }}" autocomplete="new-password" aria-describedby="length"
+             {% else %}autocomplete="current-password"{% endif %}>
+    </label>
+    {% if registering %}
+    <label><span>Confirm Password</span>
+      <input type="password" name="confirm_password" placeholder="Confirm Password" required
+             minlength="{{ min_password }}" maxlength="{{ max_password }}" autocomplete="new-password">
+    </label>
+    <p id="length">Use a demo-only password of at least {{ min_password }} characters.</p>
+    {% endif %}
+    {% if error %}<p class="auth-error" role="alert" tabindex="-1" autofocus>{{ error }}</p>{% endif %}
+    <button type="submit">{{ 'Register' if registering else 'Submit' }} <span aria-hidden="true">→</span></button>
+  </form>
+  {% if registering %}
+  <p>Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+  {% else %}
+  <p>Don’t have an account? <a href="{{ url_for('register') }}">Create one</a></p>
+  {% endif %}
+  <footer class="auth-note">{% if config.DISPOSABLE_ACCOUNTS %}Demo accounts expire when this server stops.{% elif config.LOCAL_MODE %}Accounts are stored on this computer.{% else %}Accounts available until 14 January 2027.{% endif %}<br>Simulation history is temporary.</footer>
+</section>
+{% endblock %}

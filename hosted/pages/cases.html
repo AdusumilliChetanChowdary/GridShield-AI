@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Prediction review · GridShield AI{% endblock %}
+{% block content %}
+<a href="{{url_for('performance', _anchor='matrix')}}" class="return-scores">← Back to Model Performance</a>
+<div class="page-head">
+  <div><h1>Prediction review</h1><p>{{metrics.system_name}} · {{metrics.dataset_filename}}</p></div>
+  <a class="btn secondary" href="{{ url_for('predictions', run_id=metrics.run_id, name='predictions') }}">All predictions (CSV)</a>
+</div>
+<form method="get" class="panel review-filters">
+  {% for field, title in [('actual', 'Actual label'), ('predicted', 'Predicted label')] %}
+  <label>{{title}}
+    <select name="{{field}}">
+      <option value="">All labels</option>
+      {% for label in labels %}<option value="{{label}}" {{'selected' if filters[field]==label else ''}}>{{label|capitalize}}</option>{% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <label class="check"><input type="checkbox" value="1" name="errors" {{ 'checked' if filters.errors else '' }}> Errors only</label>
+  <button type="submit" class="btn primary">Apply filters</button>
+  <a href="{{url_for('cases',run_id=metrics.run_id)}}">Clear</a>
+</form>
+<section class="panel">
+  <h3>{{total}} matching {{ 'row' if total == 1 else 'rows' }}</h3>
+  <p class="small muted">{{ 'Example result' if metrics.example else 'Your saved result' }} · Run {{metrics.run_id}}</p>
+  {% if rows %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Prediction details">
+    <table class="review-rows">
+      <thead><tr><th>Source row</th><th>Command and equipment</th><th>Actual</th><th>Predicted</th><th>Decision rule</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{row.source_row}}</td>
+        <td>
+          <b>{{row.command}}</b>
+          <details>
+            <summary>Equipment and intent</summary>
+            <p>Battery {{row.battery_soc_pct}}% · {{row.storage_status}} · Limits {{row.minimum_soc_pct}}–{{row.maximum_soc_pct}}%</p>
+            <p>PV {{row.pv_output_kw}} kW · Demand {{row.load_demand_kw}} kW · Price {{row.electricity_price}}</p>
+            <p>Transformer {{row.transformer_status}} · Switch {{row.switch_status}}</p>
+            <p>Fault {{row.fault_present|lower}} · Breaker tripped {{row.breaker_tripped|lower}} · Protection action {{row.protection_action|lower}}</p>
+            <p>Expected intent <b>{{row.true_intent}}</b> · Predicted intent <b>{{row.predicted_intent}}</b></p>
+          </details>
+        </td>
+        <td><span class="badge {{row.true_label}}">{{row.true_label}}</span></td>
+        <td><span class="badge {{row.predicted_label}}">{{row.predicted_label}}</span></td>
+        <td><code>{{row.rule_id}}</code></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="head-actions review-pages" aria-label="Prediction pages">
+    {% if previous %}<a class="btn secondary" href="{{previous}}">Previous</a>{% endif %}
+    <span>Rows {{first+1}}–{{first+rows|length}} of {{total}}</span>
+    {% if following %}<a class="btn secondary" href="{{following}}">Next</a>{% endif %}
+  </nav>
+  {% else %}
+  <p>No saved predictions match these filters. <a href="{{url_for('cases',run_id=metrics.run_id)}}">Show every row</a></p>
+  {% endif %}
+</section>
+{% endblock %}

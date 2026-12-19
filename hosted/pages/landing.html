@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GridShield AI · Smart grid research</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/preview.css?v=research5">
+</head><body>
+<header><nav aria-label="Main navigation"><a class="brand" href="/"><img alt="" src="/static/favicon.svg" width="42" height="42">GridShield AI</a>
+<a class="enter" href="/login">Sign in <span aria-hidden="true">↗</span></a></nav></header>
+<main>
+<section class="intro">
+<div class="copy"><div class="eyebrow"><i></i>Smart grid research</div>
+<h1>Check a command<br>before the grid<br><em>changes state.</em></h1>
+<p>GridShield AI reads a request with MiniLM, checks the equipment state and simulates the effect on a distribution feeder.</p>
+<a href="/login" class="primary">Sign in to simulator <span aria-hidden="true">→</span></a>
+<div class="hint">New here? <a href="/register">Create an account</a> for your own simulation.</div></div>
+<article aria-labelledby="sample"><div class="cap"><strong id="sample">Battery charging</strong><span>Example</span></div>
+<div class="quote">“Charge the battery”</div>
+<div class="row"><strong>50% charged</strong><span class="allow">Normal</span></div>
+<div class="track"><div></div></div>
+<p>With the battery idle and the feeder healthy, charging can proceed to simulation.</p>
+<div class="divider"></div>
+<div class="row"><strong>95% charged</strong><span class="block">Blocked</span></div>
+<div class="track stop"><div></div></div>
+<p>The battery has reached its configured upper limit. The system blocks the same request.</p>
+</article></section>
+<section class="method" aria-label="Method">
+<div><small>01</small><h2>Read the request</h2><p>Identify one of eight supported equipment actions or flag unclear wording.</p></div>
+<div><small>02</small><h2>Check the conditions</h2><p>Compare the action with battery limits, switch positions and fault indications.</p></div>
+<div><small>03</small><h2>Simulate the step</h2><p>Calculate voltage, load and stored energy before committing a simulated change.</p></div>
+</section></main>
+<footer><span>GridShield AI</span><span>Academic prototype · Synthetic scenarios only · No live grid connection</span></footer>
+</body></html>

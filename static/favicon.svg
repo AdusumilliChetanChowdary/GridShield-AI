@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="GridShield AI">
+  <defs>
+    <linearGradient id="shield" x1="0.16" y1="0" x2="0.76" y2="1">
+      <stop stop-color="#3065c5"/>
+      <stop offset=".56" stop-color="#1b4696"/>
+      <stop offset="1" stop-color="#143478"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0.4" y2="1">
+      <stop stop-color="#f1fcff"/>
+      <stop offset=".46" stop-color="#fff"/>
+      <stop offset="1" stop-color="#d5ebff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#shield)" d="M50 6C60 13 72 16 84 17v29c0 22-13 39-34 49C29 85 16 68 16 46V17C28 16 40 13 50 6Z"/>
+  <path fill="#4782e1" opacity=".18" d="M50 6v89C29 85 16 68 16 46V17C28 16 40 13 50 6Z"/>
+  <path fill="none" stroke="#81c9ff" stroke-width="3.2" stroke-linecap="round" d="M25 30h13m23 0h14M25 67h13m23 0h14"/>
+  <g fill="#a1dbff">
+    <circle cx="25" cy="30" r="4.2"/><circle cx="75" cy="30" r="4.2"/>
+    <circle cx="25" cy="67" r="2.6"/><circle cx="75" cy="67" r="2.6"/>
+  </g>
+  <path fill="url(#bolt)" d="M56 13 30 53h17l-4 31 28-44H53Z"/>
+</svg>

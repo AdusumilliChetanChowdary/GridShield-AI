@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+weights/encoder.* binary
+*.npz binary
+*.webp binary
+*.png binary
+*.ico binary
+*.gz binary

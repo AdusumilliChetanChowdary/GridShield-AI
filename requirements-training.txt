@@ -1,0 +1,5 @@
+-r requirements-dev.txt
+# Needed for optional encoder training only. Install the matching CPU PyTorch wheel first.
+torch==2.14.1
+sentence-transformers==6.1.0
+transformers==5.19.0
